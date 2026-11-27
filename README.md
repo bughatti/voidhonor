@@ -1,0 +1,40 @@
+# VoidHonor - PvP Rank, Honor & Battleground Planner
+
+**Works on:** WoW Forever
+
+WoW Forever's PvP rank works differently from original Classic. Your rank comes from **Rank Points**, and each week has a **cap** on how many count. The cap rises every week until rank 14. Most Rank Points come from the **Field of Honor** weekly quests. Battlegrounds give fewer than most players expect, and Alterac Valley gives none.
+
+VoidHonor shows where you stand this week and tells you whether each thing you did counted.
+
+## Planner
+- Your rank and the next one, your Rank Points against this week's cap, and the next rank reward.
+- **Room this week**: how many Rank Points still count, in weeklies and wins.
+- **Honor** against its 25,000 cap.
+- **Field of Honor**: every week's quest, marked done, in your log, open (earlier weeks can still be done) or later.
+- Your battleground reputations and Darkspear Islands.
+- **Next:** one line saying what to do now (turn in a weekly, pick one up, queue, or stop because you're at the cap).
+
+## Did it count?
+Every change to your Rank Points, Honor and PvP reputations, with what caused it. When a weekly or a match gives no Rank Points, it says why: you were at the cap, or it was Alterac Valley (Honor only).
+
+## Battlegrounds
+Every match you play: map, won or lost, how long, and the Rank Points, Honor and kills it gave, counted from the moment you enter to the moment you leave, so a /reload inside doesn't break it. The game doesn't say how many Rank Points a win gives, so VoidHonor works it out from your own matches and the planner uses that.
+
+## World PvP
+VoidBounty is part of VoidHonor now.
+- **The nearby warning**: a box near the top of the screen while enemy players are around (**"3 Alliance nearby: Warrior 36, Mage 34, Druid 30"**). Players who killed you get a red line of their own and a warning sound.
+- **Blood debts**: every enemy player who killed you, read from the death recap: how many times, where, when you last saw them.
+- **Sightings**: enemy players seen by you and the other Void players of your side, per zone, with **Danger here** for your zone. **Track** a player to hear the moment anyone on your side sees them.
+- **Most wanted**: who's killing your side this week.
+- **Your honorable kills**: today, this week and by zone, with the Honor each gave, and the progress of a Field of Honor weekly that asks for kills.
+
+Coming from VoidBounty? Keep it installed until each of your characters has logged in once with VoidHonor: their blood debts, sightings and settings move over by themselves.
+
+## Open it
+Use the VoidHub button, or type `/vhonor`. VoidHonor's pages are in the VoidHub window, under PvP and groups.
+
+Light on your game: no combat log. Rank and battlegrounds are read only when the game reports a change. Sharing sightings and deaths with your side can be turned off in Settings.
+
+---
+
+*Part of the Void addon family by Vede · MIT licensed · [Source & bug reports](https://github.com/bughatti/voidhonor) · [All Void addons](https://www.curseforge.com/members/bughatti/projects) · free M+ & raid player lookups at [voidscout.io](https://voidscout.io) · more at [tinkerline.io](https://tinkerline.io) · [Discord](https://discord.gg/7ZHmx7zMDh)*
