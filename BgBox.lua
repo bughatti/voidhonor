@@ -381,8 +381,13 @@ end
 
 -- The prep minute: the "Preparation" buff everyone has before the gates open (spell 44521 in Classic; the name is checked
 -- too because WoW Forever's id isn't measured yet). Only looked at for the first 150 s after zoning in.
-local PREP_IDS = { [44521] = true, [32727] = true }
+local PREP_IDS = { [44521] = true, [32727] = true, [422621] = true }   -- 422621 = WoW Forever's (PrepProbe 2026-11-28)
+-- WoW Forever hides aura names and ids in battlegrounds (VoidDev PrepProbe, live Warsong Gulch 2026-11-28: no aura
+-- readable at all), so the gates are read from the game's own countdown instead: START_TIMER, type 0 = the
+-- battleground begin timer (Blizzard's Timer.lua draws the bar from it). prepEnds = when it runs out.
+local prepEnds = 0
 local function PrepNow()
+    if GetTime() < prepEnds then return true end
     if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return false end
     for i = 1, 40 do
         local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
@@ -690,12 +695,29 @@ function H.VoiceLink() return DB().voice end
 ----------------------------------------------------------------------
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_ENABLED", "AREA_POIS_UPDATED",
-    "UPDATE_UI_WIDGET", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED", "UNIT_AURA", "PLAYER_REGEN_DISABLED" }) do
+    "UPDATE_UI_WIDGET", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED", "UNIT_AURA", "PLAYER_REGEN_DISABLED",
+    "START_TIMER", "STOP_TIMER_OF_TYPE" }) do
     pcall(ev.RegisterEvent, ev, e)
 end
 local lastRefresh = 0
-ev:SetScript("OnEvent", function(_, e, unit)
+local PVP_BEGIN = (Enum and Enum.StartTimerType and Enum.StartTimerType.PvPBeginTimer) or 0
+ev:SetScript("OnEvent", function(_, e, unit, left)
+    if e == "PLAYER_ENTERING_WORLD" then prepEnds = 0 end   -- (Blizzard's bar drops its timer here too; the game resends it)
     if e == "PLAYER_ENTERING_WORLD" or e == "ZONE_CHANGED_NEW_AREA" then zonedAt = GetTime(); Apply() return end
+    if e == "START_TIMER" or e == "STOP_TIMER_OF_TYPE" then
+        -- the battleground begin countdown: the plan panel while it runs, closed when it ends (one call at its end)
+        local kind = unit
+        if issecretvalue and (issecretvalue(kind) or issecretvalue(left)) then return end
+        if kind ~= PVP_BEGIN then return end
+        local secs = (e == "START_TIMER") and tonumber(left) or 0
+        prepEnds = (secs and secs > 0) and (GetTime() + secs) or 0
+        Apply()
+        if prepEnds > 0 then
+            local at = prepEnds
+            C_Timer.After(secs + 0.5, function() if prepEnds == at and lastPrep then Apply() end end)
+        end
+        return
+    end
     if e == "PLAYER_REGEN_DISABLED" then if cap then cap:Hide() end return end
     if e == "PLAYER_REGEN_ENABLED" then if pending then Apply() end return end
     if e == "UNIT_AURA" then

@@ -25,6 +25,7 @@ A thin strip at the top of the screen inside a battleground: the map, the score 
 - **Calls grouped by color:** in Warsong Gulch, red for their flag carrier (tunnel, ramp, roof, their graveyard, mid, Kill EFC, EFC low, EFC slowed), blue for your flag room (Inc tunnel / ramp / roof, Flag taken, Flag back, Need D, I'm on D), green for the team. Hover a call to see what it says.
 - **Keys for your calls:** gear button → **Set keys for the calls**, hover a call and press a key. It works in combat and only inside battlegrounds, so your keys do their normal jobs everywhere else.
 - **Skull EFC:** when you lead or assist, Kill EFC also puts a skull on your target.
+- **Before the gates open:** the box shows the plan to read, with a big **Shout the plan** button, for as long as the game's countdown runs.
 
 ## Honor shop
 What your Honor can buy, filtered to items your class can use: **Can buy now**, **Save up** (with how much more Honor you need) and **Locked** (the rank, level or reputation it still needs). VoidHonor already knows every PvP vendor on your side and where they stand. Click one you haven't visited for the way there. Open their window once and their prices show up here for every character on your account.

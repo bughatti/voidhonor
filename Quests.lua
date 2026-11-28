@@ -93,6 +93,9 @@ function H.Quests()
                 r.state = "done"
             elseif lock then
                 r.state = "locked"; r.lock = lock
+            elseif q.maybeGone then
+                -- VoidDB marks every copy hidden and nobody has seen its giver: may not be in WoW Forever (generator note)
+                r.state = "gone"
             elseif repeatable then
                 r.state = "repeat"
             else
@@ -103,7 +106,7 @@ function H.Quests()
             table.insert(by[q[2]], r)
         end
     end
-    local order = { log = 1, open = 2, ["repeat"] = 3, locked = 4, done = 5 }
+    local order = { log = 1, open = 2, ["repeat"] = 3, locked = 4, done = 5, gone = 6 }
     local groups = {}
     local seen = {}
     local function add(name)

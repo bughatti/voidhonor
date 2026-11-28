@@ -11,7 +11,8 @@
 --   Can buy now      affordable with your Honor, and your rank and level are enough
 --   Save up          rank and level are enough, N more Honor needed
 --   Needs a rank     the rank it asks for (rank names or "Rank N" in its requirement line)
--- with the slot, the cost, the vendor and whether you already own one.
+--   Already yours    items you have (bags or bank): never offered as something to buy or save for
+-- with the slot, the cost and the vendor.
 ----------------------------------------------------------------------
 local ADDON, ns = ...
 local H = _G.VoidHonorHub
@@ -218,7 +219,7 @@ function H.Shop()
     local r = H.Rank()
     local myRank = r and r.rank or 0
     local myLevel = UnitLevel("player") or 0
-    local out = { now = {}, save = {}, rank = {}, vendors = 0, names = {}, have = have, myRank = myRank }
+    local out = { now = {}, save = {}, rank = {}, owned = {}, vendors = 0, names = {}, have = have, myRank = myRank }
     local seen = {}
     for _, v in pairs(DB()) do
         if not v.side or v.side == H.Side() then
@@ -241,7 +242,11 @@ function H.Shop()
                         e.block = RepBlock(it.req)
                     end
                     e.short = Short(it.other)
-                    if e.block then
+                    -- something you already have isn't a thing to buy or save for (seen 2026-11-28: the owned Greater
+                    -- Insignia sat under Save up, "3,384 more Honor"): its own group at the bottom
+                    if e.owned then
+                        out.owned[#out.owned + 1] = e
+                    elseif e.block then
                         out.rank[#out.rank + 1] = e
                     elseif e.honor <= have and not e.short then
                         out.now[#out.now + 1] = e
@@ -254,7 +259,7 @@ function H.Shop()
         end
     end
     local function byCost(a, b) if a.honor ~= b.honor then return a.honor < b.honor end return (a.name or "") < (b.name or "") end
-    table.sort(out.now, byCost); table.sort(out.save, byCost)
+    table.sort(out.now, byCost); table.sort(out.save, byCost); table.sort(out.owned, byCost)
     table.sort(out.rank, function(a, b) if (a.rankNeed or 0) ~= (b.rankNeed or 0) then return (a.rankNeed or 0) < (b.rankNeed or 0) end return byCost(a, b) end)
     table.sort(out.names)
     -- the vendors nobody has opened yet (VendorData.lua, from VoidDB): who and where, and how many of their items

@@ -1,5 +1,11 @@
 # VoidHonor Changelog
 
+## 0.3.1 — 2026-11-28
+
+- **Before the gates open:** the battleground box shows your side's plan to read, with a big **Shout the plan** button, while the game's countdown runs. It folds away when the gates open.
+- **Honor shop:** something you already own (your PvP trinket...) is under **Already yours** instead of Save up.
+- **PvP quests:** quests with no known giver say so ("giver not known yet"), and quests that may not be in WoW Forever at all are marked **maybe gone** and no longer count as to do. Field of Honor weeks show Wizzik Dustfizz as the turn-in.
+
 ## 0.3.0 — 2026-11-28
 
 - **Battleground box:** a thin strip at the top of the screen inside a battleground: the map, the score (in Warsong Gulch, the flag captures) and the bases each side holds. Open it for your faction's plan on that map (**Shout plan** posts it to battleground chat) and one-click calls, so nobody has to stop and type. In Alterac Valley it lists every bunker, tower, graveyard and mine with its owner. Add your own voice link for pugs to join.
