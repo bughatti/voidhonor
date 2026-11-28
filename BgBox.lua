@@ -1,0 +1,725 @@
+----------------------------------------------------------------------
+-- VoidHonor battleground box (the user, 2026-11-27): "some form of a pop-up that's constantly up when you're in a
+-- battleground ... basic strategies for different battlegrounds ... buttons ... incoming lumber mill, incoming
+-- blacksmith ... so people don't have to sit and type". Decided: one fixed plan per battleground per faction, "Inc 3+"
+-- is the only count, it starts as a thin strip that opens to the call buttons, and the player's OWN voice link (never
+-- built in) goes out from a Voice button.
+--
+-- What the game allows, measured with VoidDev's BgProbe in a live Darkspear Islands match (2026-11-27):
+--   * chat from a CLICK-RUN MACRO goes out; chat sent by addon code is silently dropped; addon-to-addon messages are
+--     locked (11 AddOnMessageLockdown); teammates' chat is secret to addons. So every call here is a secure macro
+--     button (SecureActionButtonTemplate, type "macro") the player clicks: the click is them typing it. Nothing is
+--     ever sent by itself, nothing is read from chat, and other players' addons can't be signalled (no flashing box).
+--   * the map's points (C_AreaPoiInfo) give the base names and owner ("Horde Controlled" ...) during a match.
+-- Secure buttons can't be built or changed in combat, so every button for the map is set up when you zone in (out of
+-- combat, synchronously, never on a timer; a setup that meets combat waits for it to end). Opening and closing the
+-- call panel uses Blizzard's secure toggle (SecureHandlerClickTemplate), so it works mid-fight. Scores, base colors
+-- and the cooldown shading are plain textures and text, changed any time.
+--
+-- Plans are our own wording from the research (reports/WoW Forever battleground strategies.md); each fits in one
+-- macro (255 characters, checked by tools/cmd/vhonor-bgbox-test). With lead or assist the first plan line goes out
+-- as a raid warning (/rw), else everything goes to /i.
+----------------------------------------------------------------------
+local ADDON, ns = ...
+local H = _G.VoidHonorHub
+if not H then return end
+
+local COOLDOWN = 10          -- seconds a call button stays shaded after a click (shading only: secure buttons can't be
+                             -- switched off in combat; it tells you, and everyone else, you just said it)
+local W, ROW = 400, 20   -- 330 was too narrow: the score ran under Shout plan (seen in game 2026-11-27)
+
+-- Call groups (the user, 2026-11-28, Warsong Gulch: "how can we make gulch plan box better" -> "do all of them"):
+-- each group starts its own row and has its own color, so the right call is found by color mid-fight.
+--   e = their flag carrier (red), d = our flag room / defense (blue), t = team (green). No group = the plain look.
+local GROUP_BG = { e = { 0.30, 0.07, 0.07 }, d = { 0.07, 0.13, 0.30 }, t = { 0.07, 0.22, 0.09 } }
+local GROUP_NAME = { e = "their flag carrier", d = "our flag room", t = "team" }
+-- With lead or assist, "Kill EFC" also puts a skull on your target (raid marks need lead or assist).
+local SKULL_KILL = { "Skull EFC", "/tm [harm,nodead] 8\n/i Kill EFC, it has the skull!" }
+
+----------------------------------------------------------------------
+-- the maps: battleground by instance id or name; bases = { map point name, short label for buttons and chat }
+----------------------------------------------------------------------
+local BASE_CALLS = { { "Inc", "Inc %s" }, { "Inc 3+", "Inc %s 3+" }, { "Help", "Need help %s" }, { "Safe", "%s safe" } }
+
+local MAPS = {
+    {
+        key = "DI", name = "Darkspear Islands", short = "Darkspear", inst = {}, uiMap = { [2524] = true },
+        bases = { { "Camp", "Camp" }, { "Ruins", "Ruins" }, { "Abandoned Tower", "Tower" }, { "Shipwreck Cove", "Cove" } },
+        calls = { { "Kill EFC", "Kill EFC!", "e", lead = SKULL_KILL }, { "EFC W", "EFC west bridge", "e" }, { "EFC E", "EFC east bridge", "e" },
+            { "Flag up", "Flag up!", "t" }, { "Our FC", "Our FC, peel for them", "t" }, { "Hold 3", "Hold 3, don't chase a 4th", "t" } },
+        plan = {
+            Horde = { "Plan: 3 guard Camp, 3 guard Ruins, the rest cross the west bridge and take Cove together.",
+                "Flag only once we hold 2+ bases, run it to Camp. At 3 bases hold, don't chase a 4th." },
+            Alliance = { "Plan: 3 guard Cove, 3 guard Tower (from the top), the rest cross the east bridge and take Ruins.",
+                "Flag only once we hold 2+ bases, run it to our closest base. At 3 bases hold, don't chase a 4th." },
+        },
+    },
+    {
+        key = "AB", name = "Arathi Basin", short = "Arathi Basin", inst = { [529] = true }, uiMap = { [1461] = true },
+        bases = { { "Stables", "ST" }, { "Farm", "Farm" }, { "Blacksmith", "BS" }, { "Lumber Mill", "LM" }, { "Gold Mine", "GM" } },
+        calls = { { "N bridge", "Fight at the north bridge" }, { "S bridge", "Fight at the south bridge" },
+            { "Hold 3", "Hold 3, don't overextend" }, { "No chase", "Don't chase on the roads" } },
+        plan = {
+            -- the user's own Horde opening
+            Horde = { "Plan: first fast mount caps Farm and stays. 3-4 go LM. Everyone else runs PAST BS to the north bridge and fights there.",
+                "1 player caps BS behind the fight. Farm + LM + BS wins: 1 guard per base, call inc + count, no chasing." },
+            Alliance = { "Plan: 1 caps Stables and stays. 5 go LM. Everyone else runs PAST BS to the south bridge and fights there.",
+                "1 player caps BS behind the fight. ST + LM + BS wins: 1 guard per base, call inc + count, no chasing." },
+        },
+    },
+    {
+        key = "WSG", name = "Warsong Gulch", short = "Warsong Gulch", inst = { [489] = true }, uiMap = { [1460] = true },
+        bases = {},
+        calls = {
+            -- their flag carrier (red)
+            { "EFC tun", "EFC tunnel", "e" }, { "EFC ramp", "EFC ramp", "e" }, { "EFC roof", "EFC roof", "e" }, { "EFC GY", "EFC at their GY", "e" },
+            { "EFC mid", "EFC mid", "e" }, { "Kill EFC", "Kill EFC!", "e", lead = SKULL_KILL }, { "EFC low", "EFC low, burst them!", "e" },
+            { "EFC slowed", "EFC slowed, catch them!", "e" },
+            -- our flag room (blue)
+            { "Inc tun", "Inc tunnel", "d" }, { "Inc ramp", "Inc ramp", "d" }, { "Inc roof", "Inc roof", "d" },
+            { "Flag taken", "Our flag is taken!", "d" }, { "Flag back", "Flag back", "d" }, { "Need D", "Need D at our flag", "d" },
+            { "I'm on D", "I'm on D", "d" },
+            -- team (green)
+            { "FC low", "FC low, heal!", "t" }, { "All O", "All O, push their room", "t" } },
+        -- the top bar shows flag captures as two "n/3" counters (Alliance first, like every bar there: unverified)
+        captures = true,
+        plan = {
+            Horde = { "Plan: 2 stay on D. The rest go mid together; FC + 2 healers into their flag room, out by the ramp, hug the east wall.",
+                "Both flags out: kill the EFC away from their GY. They turtle? All 10 go in together, there's no timer." },
+            Alliance = { "Plan: 2 stay on D. The rest go mid together; FC + 2 healers into their flag room, out by the ramp, hug the west wall.",
+                "Both flags out: kill the EFC away from their GY. They turtle? All 10 go in together, there's no timer." },
+        },
+    },
+    {
+        key = "AV", name = "Alterac Valley", short = "Alterac Valley", inst = { [30] = true }, uiMap = { [1459] = true },
+        bases = {},
+        -- a live status block (no buttons: 17 objectives), from the map's own names and owners (measured 2026-11-27)
+        status = {
+            { "Alliance bunkers", { { "Dun Baldar North Bunker", "DBN" }, { "Dun Baldar South Bunker", "DBS" }, { "Icewing Bunker", "IW" }, { "Stonehearth Bunker", "SH" } } },
+            { "Horde towers", { { "Iceblood Tower", "IB" }, { "Tower Point", "TP" }, { "East Frostwolf Tower", "EFW" }, { "West Frostwolf Tower", "WFW" } } },
+            { "Graveyards", { { "Stormpike Aid Station", "Aid" }, { "Stormpike Graveyard", "SP" }, { "Stonehearth Graveyard", "SH" }, { "Snowfall Graveyard", "SF" },
+                { "Iceblood Graveyard", "IB" }, { "Frostwolf Graveyard", "FW" }, { "Frostwolf Relief Hut", "RH" } } },
+            { "Mines", { { "Irondeep Mine", "Irondeep" }, { "Coldtooth Mine", "Coldtooth" } } },
+        },
+        callsBy = {
+            Horde = { { "Inc IBGY", "Inc IBGY" }, { "Inc FWGY", "Inc FWGY" }, { "Inc RH", "Inc Relief Hut" }, { "Inc IB/TP", "Inc IB/TP" },
+                { "Bal dead", "Balinda dead" }, { "Vann pull", "Vann pull, all in!" } },
+            Alliance = { { "Inc SHGY", "Inc SHGY" }, { "Inc SPGY", "Inc SPGY" }, { "Inc Aid", "Inc Aid Station" }, { "Inc bridge", "Inc bridge" },
+                { "Galv dead", "Galvangar dead" }, { "Drek pull", "Drek pull, all in!" } },
+        },
+        calls = { { "Tower hit", "Our tower is hit, re-click it!" }, { "Burned", "Tower burned" }, { "Stacks 0", "Stacks 0, pull now" },
+            { "Don't stop", "Don't stop mid, keep riding" }, { "Cap GY", "Cap the GY" }, { "Kill heals", "Kill their healers" } },
+        plan = {
+            Horde = { "Plan: ride north, don't stop. Burn SH + IW bunkers (2-3 stay on each flag), 5 kill Balinda, cap SHGY + SPGY.",
+                "Burn DB N + S, cap Aid Station. No Vann pull while his buff has stacks; pull him INSIDE his room, all together." },
+            Alliance = { "Plan: ride south, don't stop. Burn IB + TP (2-3 stay on each flag), 5 kill Galvangar, cap IBGY + FWGY.",
+                "Burn the Frostwolf towers, cap the Relief Hut. No Drek pull while his buff has stacks; pull him INSIDE, all together." },
+        },
+    },
+}
+H.BG_MAPS = MAPS
+
+local function Side() return H.Side() end
+
+local function MapNow()
+    local name, typ, _, _, _, _, _, inst = GetInstanceInfo()
+    if typ ~= "pvp" then return nil end
+    local ok, ui = pcall(C_Map.GetBestMapForUnit, "player")
+    for _, m in ipairs(MAPS) do
+        if (inst and m.inst[inst]) or (ok and ui and m.uiMap[ui]) or name == m.name then return m end
+    end
+    return { key = "?", name = name or "Battleground", short = name or "Battleground", bases = {}, calls = {}, plan = {} }
+end
+H.BgMapNow = MapNow
+
+-- the plan as one macro: line 1 as a raid warning when you lead or assist, the rest to /i
+function H.BgPlanMacro(m, side, lead)
+    local lines = m and m.plan and m.plan[side]
+    if not lines or #lines == 0 then return nil end
+    local out = {}
+    for i, l in ipairs(lines) do out[#out + 1] = ((i == 1 and lead) and "/rw " or "/i ") .. l end
+    return table.concat(out, "\n")
+end
+
+----------------------------------------------------------------------
+-- the voice link: the player's own, validated (Discord invites only), account-wide
+----------------------------------------------------------------------
+local function DB() VoidHonorDB = VoidHonorDB or {}; VoidHonorDB.bgbox = VoidHonorDB.bgbox or {}; return VoidHonorDB.bgbox end
+function H.VoiceLinkCheck(s)
+    s = (s or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if s == "" then return "" end
+    local code = s:match("^https?://discord%.gg/([%w%-_]+)$") or s:match("^discord%.gg/([%w%-_]+)$")
+        or s:match("^https?://discord%.com/invite/([%w%-_]+)$") or s:match("^discord%.com/invite/([%w%-_]+)$")
+    if not code then return nil end
+    return "https://discord.gg/" .. code
+end
+local function VoiceMacro()
+    local l = DB().voice
+    if not l or l == "" then return nil end
+    return "/i Voice for this BG: " .. l .. " (calls only, join if you want)"
+end
+H.BgVoiceMacro = VoiceMacro
+
+----------------------------------------------------------------------
+-- the box
+----------------------------------------------------------------------
+local box, strip, calls, toggle, planBtn, voiceBtn, titleFS, scoreFS, prep, bigPlan
+local callBtns, baseRows = {}, {}
+local pending                          -- a setup that met combat
+local current                          -- the map it is set up for
+
+local function flat(f, r, g, b, a)
+    local t = f:CreateTexture(nil, "BACKGROUND"); t:SetAllPoints(); t:SetColorTexture(r, g, b, a)
+    return t
+end
+local function edge(f)
+    for _, p in ipairs({ { "TOPLEFT", "TOPRIGHT", true }, { "BOTTOMLEFT", "BOTTOMRIGHT", true }, { "TOPLEFT", "BOTTOMLEFT", false }, { "TOPRIGHT", "BOTTOMRIGHT", false } }) do
+        local t = f:CreateTexture(nil, "BORDER")
+        t:SetColorTexture(0, 0.78, 1, 0.45)
+        t:SetPoint(p[1]); t:SetPoint(p[2])
+        if p[3] then t:SetHeight(1) else t:SetWidth(1) end
+    end
+end
+
+-- a secure macro button (built out of combat; its text and macro are set at zone-in)
+local made = 0
+local function SecureButton(parent, w)
+    made = made + 1
+    local b = CreateFrame("Button", "VoidHonorBgBtn" .. made, parent, "SecureActionButtonTemplate")
+    -- left click only: a right-click (turning the camera over the box) must not send a call (Codex 2026-11-27)
+    b:RegisterForClicks("LeftButtonUp", "LeftButtonDown")
+    b:SetSize(w, ROW - 3)
+    b.bg = flat(b, 0.08, 0.09, 0.12, 1)
+    b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(0, 0.78, 1, 0.18)
+    b.fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); b.fs:SetPoint("CENTER")
+    -- its key (Set keys in the gear menu), small in the corner
+    b.keyFS = b:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); b.keyFS:SetPoint("TOPRIGHT", -1, -1)
+    b.keyFS:SetTextColor(0.75, 0.75, 0.8)
+    b.cd = b:CreateTexture(nil, "OVERLAY"); b.cd:SetAllPoints(); b.cd:SetColorTexture(0, 0, 0, 0.6); b.cd:Hide()
+    -- what it says (and its key) on hover
+    b:HookScript("OnEnter", function(s)
+        if not s.say then return end
+        GameTooltip:SetOwner(s, "ANCHOR_TOP")
+        GameTooltip:AddLine(s.fs:GetText() or "")
+        GameTooltip:AddLine("Says: " .. s.say, 0.85, 0.85, 0.85, true)
+        if s.groupName then GameTooltip:AddLine(s.groupName, 0.6, 0.6, 0.65) end
+        if s.keyName then GameTooltip:AddLine("Key: " .. s.keyName, 0.4, 0.8, 1) end
+        GameTooltip:Show()
+    end)
+    b:HookScript("OnLeave", function(s) if s.say then GameTooltip:Hide() end end)
+    b:SetAttribute("type1", "macro")
+    -- shading after a click (texture only: allowed in combat). The secure template acts on press or release
+    -- (ActionButtonUseKeyDown): shade on the same one, once.
+    b:HookScript("OnClick", function(s, _, down)
+        if (down and true or false) ~= (GetCVarBool and GetCVarBool("ActionButtonUseKeyDown") or false) then return end
+        if not s:GetAttribute("macrotext") then return end
+        s.cd:Show()
+        s.cdAt = GetTime()
+        local at = s.cdAt
+        C_Timer.After(COOLDOWN, function() if s.cdAt == at then s.cd:Hide() end end)
+    end)
+    return b
+end
+
+local function Build()
+    if box then return box end
+    box = CreateFrame("Frame", "VoidHonorBgBox", UIParent, "SecureFrameTemplate")
+    box:SetSize(W, ROW + 6)
+    box:SetPoint("TOP", UIParent, "TOP", 0, -120)
+    box:SetFrameStrata("MEDIUM")
+    box:SetClampedToScreen(true)
+    box:Hide()
+
+    strip = CreateFrame("Frame", nil, box)
+    strip:SetPoint("TOPLEFT"); strip:SetPoint("TOPRIGHT"); strip:SetHeight(ROW + 6)
+    flat(strip, 0.04, 0.04, 0.07, 0.92); edge(strip)
+    titleFS = strip:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    titleFS:SetPoint("LEFT", 8, 0)
+    scoreFS = strip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    scoreFS:SetPoint("LEFT", titleFS, "RIGHT", 8, 0)
+    scoreFS:SetJustifyH("LEFT"); scoreFS:SetWordWrap(false)
+
+    -- the call panel, opened and closed by Blizzard's secure toggle (works in combat)
+    calls = CreateFrame("Frame", nil, box, "SecureFrameTemplate")
+    calls:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 0, 1); calls:SetPoint("TOPRIGHT", strip, "BOTTOMRIGHT", 0, 1)
+    calls:SetHeight(ROW)
+    flat(calls, 0.04, 0.04, 0.07, 0.92); edge(calls)
+    calls:Hide()
+
+    toggle = CreateFrame("Button", "VoidHonorBgToggle", strip, "SecureHandlerClickTemplate")
+    toggle:SetSize(22, ROW - 3)
+    toggle:SetPoint("RIGHT", -4, 0)
+    flat(toggle, 0.08, 0.09, 0.12, 1)
+    toggle.fs = toggle:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); toggle.fs:SetPoint("CENTER")
+    toggle.fs:SetText("+")
+    toggle:SetFrameRef("calls", calls)
+    toggle:SetAttribute("_onclick", [=[
+        local c = self:GetFrameRef("calls")
+        if c:IsShown() then c:Hide() else c:Show() end
+    ]=])
+    toggle:HookScript("OnClick", function()
+        local open = calls:IsShown()
+        DB().open = open
+        toggle.fs:SetText(open and "-" or "+")
+    end)
+
+    -- the gear: the voice link (not secure: opens a window)
+    local gear = CreateFrame("Button", nil, strip)
+    gear:SetSize(18, ROW - 3)
+    gear:SetPoint("RIGHT", toggle, "LEFT", -3, 0)
+    gear.icon = gear:CreateTexture(nil, "ARTWORK"); gear.icon:SetSize(14, 14); gear.icon:SetPoint("CENTER")
+    gear.icon:SetTexture("Interface\\Icons\\INV_Misc_Gear_01"); gear.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    gear:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    gear:SetScript("OnClick", function(s)
+        if not (MenuUtil and MenuUtil.CreateContextMenu) then H.AskVoiceLink() return end
+        MenuUtil.CreateContextMenu(s, function(_, root)
+            root:CreateButton("Set keys for the calls", function() H.BgBindStart() end)
+            root:CreateButton("Clear this map's keys", function() H.BgClearKeys() end)
+            root:CreateButton("Your voice link", function() H.AskVoiceLink() end)
+        end)
+    end)
+    gear:SetScript("OnEnter", function(s) GameTooltip:SetOwner(s, "ANCHOR_BOTTOM"); GameTooltip:AddLine("Keys and voice link"); GameTooltip:AddLine("Set keys: hover a call and press a key; it then works in combat, only in battlegrounds. Voice link: your own Discord invite, posted by the Voice button.", 0.8, 0.8, 0.8, true); GameTooltip:Show() end)
+    gear:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    voiceBtn = SecureButton(strip, 44)
+    voiceBtn:SetPoint("RIGHT", gear, "LEFT", -3, 0)
+    voiceBtn.fs:SetText("Voice")
+    planBtn = SecureButton(strip, 64)
+    planBtn:SetPoint("RIGHT", voiceBtn, "LEFT", -3, 0)
+    planBtn.fs:SetText("Shout plan")
+    scoreFS:SetPoint("RIGHT", planBtn, "LEFT", -6, 0)
+    planBtn:HookScript("OnEnter", function(s)
+        local m = current
+        local lines = m and m.plan and m.plan[Side()]
+        if not lines then return end
+        GameTooltip:SetOwner(s, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(m.short .. ": the plan (" .. Side() .. ")")
+        for _, l in ipairs(lines) do GameTooltip:AddLine(l, 0.85, 0.85, 0.85, true) end
+        GameTooltip:Show()
+    end)
+    planBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
+
+    -- the prep minute before the gates open: the plan to read, and a big button to shout it (secure: shown and hidden
+    -- only out of combat, which the prep minute is)
+    prep = CreateFrame("Frame", nil, box, "SecureFrameTemplate")
+    prep:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 0, 1); prep:SetPoint("TOPRIGHT", strip, "BOTTOMRIGHT", 0, 1)
+    prep:SetHeight(ROW * 4)
+    flat(prep, 0.04, 0.04, 0.07, 0.92); edge(prep)
+    prep.head = prep:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    prep.head:SetPoint("TOPLEFT", 8, -6)
+    prep.head:SetText("Before the gates open: the plan")
+    prep.text = prep:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    prep.text:SetPoint("TOPLEFT", prep.head, "BOTTOMLEFT", 0, -4)
+    prep.text:SetWidth(W - 16); prep.text:SetJustifyH("LEFT"); prep.text:SetWordWrap(true)
+    bigPlan = SecureButton(prep, 160)
+    bigPlan:SetHeight(ROW + 4)
+    bigPlan:SetPoint("BOTTOM", 0, 6)
+    bigPlan.fs:SetFontObject("GameFontNormal")
+    bigPlan.fs:SetText("Shout the plan")
+    bigPlan.bg:SetColorTexture(0.07, 0.22, 0.09, 1)
+    prep:Hide()
+
+    -- base rows: a dot, the name, Inc / Inc 3+ / Help / Safe
+    for i = 1, 5 do
+        local r = { btn = {} }
+        r.dot = calls:CreateTexture(nil, "ARTWORK"); r.dot:SetSize(8, 8)
+        r.dot:SetPoint("TOPLEFT", 8, -6 - (i - 1) * ROW)
+        r.name = calls:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        r.name:SetPoint("LEFT", r.dot, "RIGHT", 5, 0); r.name:SetWidth(56); r.name:SetJustifyH("LEFT")
+        for j = 1, #BASE_CALLS do
+            local b = SecureButton(calls, 56)
+            b:SetPoint("TOPLEFT", 80 + (j - 1) * 61, -2 - (i - 1) * ROW)
+            r.btn[j] = b
+        end
+        baseRows[i] = r
+    end
+    -- status lines (AV): plain text, colored per owner, any time
+    calls.status = {}
+    for i = 1, 4 do
+        local fs = calls:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        fs:SetJustifyH("LEFT"); fs:SetWordWrap(false); fs:SetWidth(W - 16)
+        calls.status[i] = fs
+    end
+    -- map-wide calls, 5 a row
+    for i = 1, 20 do
+        callBtns[i] = SecureButton(calls, 61)
+    end
+
+    return box
+end
+-- built while the addon loads: the game allows secure frames then, even in a fight (a /reload mid-battle)
+Build()
+local moveSet = false
+
+-- base owner from the map point's description ("Horde Controlled", "Alliance Controlled", "Neutral", "... In Conflict")
+local OWNER = { H = { 1, 0.33, 0.27 }, A = { 0.33, 0.65, 1 }, C = { 1, 0.82, 0.25 }, N = { 0.55, 0.55, 0.62 }, D = { 0.3, 0.3, 0.32 } }
+local OWNER_HEX = { H = "ff5544", A = "55a7ff", C = "ffd23f", N = "8c8c9e", D = "4d4d52" }
+local function OwnerOf(desc)
+    if type(desc) ~= "string" or (issecretvalue and issecretvalue(desc)) then return "N" end
+    local d = desc:lower()
+    if d:find("destroy") then return "D" end   -- a burned tower (wording not measured yet: AV 2026-11-27 read only the start)
+    if d:find("conflict") or d:find("assault") or d:find("contest") then return "C" end
+    if d:find("horde") then return "H" end
+    if d:find("alliance") then return "A" end
+    return "N"
+end
+H.BgOwnerOf = OwnerOf
+
+local function PointsNow()
+    local out = {}
+    local ok, ui = pcall(C_Map.GetBestMapForUnit, "player")
+    if not (ok and ui) then return out end
+    local okA, ids = pcall(C_AreaPoiInfo.GetAreaPOIForMap, ui)
+    for _, id in ipairs(okA and type(ids) == "table" and ids or {}) do
+        local okD, p = pcall(C_AreaPoiInfo.GetAreaPOIInfo, ui, id)
+        if okD and type(p) == "table" and type(p.name) == "string" and not (issecretvalue and issecretvalue(p.name)) then
+            out[p.name] = OwnerOf(p.description)
+        end
+    end
+    return out
+end
+
+-- The prep minute: the "Preparation" buff everyone has before the gates open (spell 44521 in Classic; the name is checked
+-- too because WoW Forever's id isn't measured yet). Only looked at for the first 150 s after zoning in.
+local PREP_IDS = { [44521] = true, [32727] = true }
+local function PrepNow()
+    if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return false end
+    for i = 1, 40 do
+        local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
+        if not ok or type(a) ~= "table" then break end
+        local id, name = a.spellId, a.name
+        if not (issecretvalue and (issecretvalue(id) or issecretvalue(name))) then
+            if PREP_IDS[id] or name == "Preparation" then return true end
+        end
+    end
+    return false
+end
+H.BgPrepNow = PrepNow
+local lastPrep, zonedAt = false, 0
+
+-- Keys for the calls (gear menu > Set keys): saved per map and call (VoidHonorDB.bgbox.keys["WSG:EFC tun"] = "SHIFT-F";
+-- "plan" / "voice" for every map), applied as override bindings on the box while you're in that battleground
+-- (out of combat, at zone-in), cleared when you leave. A key clicks the secure button, so it works in combat.
+local function KeyDB() local d = DB(); d.keys = d.keys or {}; return d.keys end
+local function MapOfId(id) return type(id) == "string" and id:match("^(%w+):") or "*" end
+local function ShortKey(k) return (k:gsub("SHIFT%-", "S-"):gsub("CTRL%-", "C-"):gsub("ALT%-", "A-")) end
+local function AllButtons()
+    local out = { planBtn, voiceBtn }
+    for _, r in ipairs(baseRows) do for _, b in ipairs(r.btn) do out[#out + 1] = b end end
+    for _, b in ipairs(callBtns) do out[#out + 1] = b end
+    return out
+end
+local function ApplyKeys()   -- out of combat only (Setup / bind mode)
+    ClearOverrideBindings(box)
+    local keys = KeyDB()
+    for _, b in ipairs(AllButtons()) do
+        local k = b.bindId and b:IsShown() and keys[b.bindId] or nil
+        b.keyName = k and ((GetBindingText and GetBindingText(k)) or k) or nil
+        b.keyFS:SetText(k and ShortKey(k) or "")
+        if k then SetOverrideBindingClick(box, true, k, b:GetName(), "LeftButton") end
+    end
+end
+
+-- score + base colors: plain text and textures, any time (also in combat)
+local function Refresh()
+    if not (box and box:IsShown() and current) then return end
+    local pts = PointsNow()
+    local mine = Side() == "Horde" and "H" or "A"
+    local held = 0
+    for i, r in ipairs(baseRows) do
+        local b = current.bases[i]
+        if b then
+            local o = pts[b[1]] or "N"
+            local c = OWNER[o]
+            r.dot:SetColorTexture(c[1], c[2], c[3], 1)
+            if o == mine then held = held + 1 end
+        end
+    end
+    -- the top score bar (the double bar widget: left = Alliance, right = Horde)
+    local txt = ""
+    local okS, set = pcall(C_UIWidgetManager.GetTopCenterWidgetSetID)
+    if okS and set then
+        local okW, ws = pcall(C_UIWidgetManager.GetAllWidgetsBySetID, set)
+        for _, w in ipairs(okW and type(ws) == "table" and ws or {}) do
+            local okX, vi = pcall(C_UIWidgetManager.GetDoubleStatusBarWidgetVisualizationInfo, w.widgetID)
+            if okX and type(vi) == "table" and vi.leftBarMax and not (issecretvalue and issecretvalue(vi.leftBarValue)) then
+                txt = ("|cff55a7ffA %d|r  |cffff5544H %d|r"):format(vi.leftBarValue or 0, vi.rightBarValue or 0)
+                break
+            end
+        end
+        -- Warsong Gulch: flag captures, two "n/3" counters (Alliance first: the order isn't measured yet)
+        if txt == "" and current.captures then
+            local caps = {}
+            for _, w in ipairs(okW and type(ws) == "table" and ws or {}) do
+                local okI, vi = pcall(C_UIWidgetManager.GetIconAndTextWidgetVisualizationInfo, w.widgetID)
+                local t = okI and type(vi) == "table" and vi.text
+                if type(t) == "string" and not (issecretvalue and issecretvalue(t)) then
+                    local n, of = t:match("(%d+)%s*/%s*(%d+)")
+                    if n then caps[#caps + 1] = n .. "/" .. of end
+                end
+            end
+            if #caps >= 2 then txt = ("|cff55a7ffA %s|r  |cffff5544H %s|r  |cff8c8c9eflags|r"):format(caps[1], caps[2]) end
+        end
+    end
+    if #current.bases > 0 then txt = txt .. ("  |cff8c8c9e\194\183 hold %d|r"):format(held) end
+    -- AV and other status maps: one colored line per group, and what each side holds in the strip
+    if current.status then
+        local count = { H = 0, A = 0 }
+        for i, g in ipairs(current.status) do
+            local parts = {}
+            for _, o in ipairs(g[2]) do
+                local st = pts[o[1]] or "N"
+                if count[st] then count[st] = count[st] + 1 end
+                -- burned: an x after the name (dark grey alone looked like neutral; the user, 2026-11-27)
+                parts[#parts + 1] = "|cff" .. OWNER_HEX[st] .. o[2] .. (st == "D" and "x" or "") .. "|r"
+            end
+            calls.status[i]:SetText("|cff8c8c9e" .. g[1] .. ":|r  " .. table.concat(parts, "  "))
+        end
+        txt = txt .. ("  |cff8c8c9e\194\183 hold|r |cffff5544H %d|r |cff55a7ffA %d|r"):format(count.H, count.A)
+    end
+    scoreFS:SetText(txt)
+    box.scoreText = txt   -- the test reads it
+end
+H.BgRefresh = Refresh
+
+-- set every button for this map and side (out of combat only)
+local function Setup(m)
+    current = m
+    if not moveSet and ns.Move then
+        moveSet = true
+        ns.Move(box, { db = function() return VoidHonorDB end, key = "bgbox", handle = strip })
+    end
+    local side = Side()
+    titleFS:SetText("|cff00c7ff" .. m.short .. "|r")
+    local lead = (UnitIsGroupLeader and UnitIsGroupLeader("player")) or (UnitIsGroupAssistant and UnitIsGroupAssistant("player")) or false
+    local plan = H.BgPlanMacro(m, side, lead)
+    planBtn:SetAttribute("macrotext", plan)
+    planBtn:SetShown(plan ~= nil)
+    planBtn.bindId, planBtn.say = "plan", plan and "the plan" or nil
+    local v = VoiceMacro()
+    voiceBtn:SetAttribute("macrotext", v)
+    voiceBtn:SetShown(v ~= nil)
+    voiceBtn.bindId, voiceBtn.say = "voice", v and "your voice link" or nil
+    -- the prep minute: the plan to read and a big button to shout it; the calls go under it
+    local inPrep = plan ~= nil and PrepNow()
+    lastPrep = inPrep
+    bigPlan:SetAttribute("macrotext", inPrep and plan or nil)
+    if inPrep then
+        local lines = m.plan[side]
+        prep.text:SetText(table.concat(lines, "\n\n"))
+        local th = prep.text:GetStringHeight() or 0
+        prep:SetHeight(math.max(ROW * 4, 12 + 14 + th + 8 + ROW + 12))
+    end
+    prep:SetShown(inPrep)
+    calls:ClearAllPoints()
+    local over = inPrep and prep or strip
+    calls:SetPoint("TOPLEFT", over, "BOTTOMLEFT", 0, 1); calls:SetPoint("TOPRIGHT", over, "BOTTOMRIGHT", 0, 1)
+    -- bases
+    local rows = 0
+    for i, r in ipairs(baseRows) do
+        local b = m.bases[i]
+        r.dot:SetShown(b ~= nil); r.name:SetShown(b ~= nil)
+        if b then
+            rows = i
+            r.name:SetText(b[2])
+            for j, spec in ipairs(BASE_CALLS) do
+                r.btn[j].fs:SetText(spec[1])
+                r.btn[j]:SetAttribute("macrotext", "/i " .. spec[2]:format(b[2]))
+                r.btn[j].say = spec[2]:format(b[2])
+                r.btn[j].bindId = m.key .. ":" .. b[2] .. ":" .. spec[1]
+                r.btn[j]:Show()
+            end
+        else
+            for _, x in ipairs(r.btn) do x:SetAttribute("macrotext", nil); x.say, x.bindId = nil, nil; x:Hide() end
+        end
+    end
+    local nStatus = current.status and #current.status or 0
+    for i, fs in ipairs(calls.status) do
+        fs:ClearAllPoints()
+        if i <= nStatus then fs:SetPoint("TOPLEFT", 8, -6 - (rows + i - 1) * ROW); fs:Show() else fs:SetText(""); fs:Hide() end
+    end
+    rows = rows + nStatus
+    -- map-wide calls (the side's own first, then the shared ones)
+    local list = {}
+    for _, c in ipairs(m.callsBy and m.callsBy[side] or {}) do list[#list + 1] = c end
+    for _, c in ipairs(m.calls or {}) do list[#list + 1] = c end
+    -- 5 a row; a new group (their FC / our flag room / team) starts a new row in its own color
+    local col, row, prevG = 0, 0, nil
+    for i, b in ipairs(callBtns) do
+        local c = list[i]
+        b:ClearAllPoints()
+        if c then
+            local g = c[3]
+            if i > 1 and (col == 5 or g ~= prevG) then col, row = 0, row + 1 end
+            prevG = g
+            b:SetPoint("TOPLEFT", 8 + col * 63, -4 - (rows * ROW) - row * ROW)
+            col = col + 1
+            local label, macro, say = c[1], "/i " .. c[2], c[2]
+            if c.lead and lead then label, macro, say = c.lead[1], c.lead[2], "skull on your target + " .. c[2] end
+            b.fs:SetText(label)
+            b:SetAttribute("macrotext", macro)
+            b.say, b.bindId, b.groupName = say, m.key .. ":" .. c[1], g and GROUP_NAME[g] or nil
+            local bg = GROUP_BG[g] or { 0.08, 0.09, 0.12 }
+            b.bg:SetColorTexture(bg[1], bg[2], bg[3], 1)
+            b:Show()
+        else
+            b:SetAttribute("macrotext", nil)
+            b.say, b.bindId, b.groupName = nil, nil, nil
+            b:Hide()
+        end
+    end
+    local callRows = #list > 0 and (row + 1) or 0
+    calls:SetHeight(math.max(ROW, (rows + callRows) * ROW + 8))
+    -- the panel opens as you left it (starts closed: a thin strip)
+    calls:SetShown(DB().open == true and (rows + callRows) > 0)
+    toggle:SetShown((rows + callRows) > 0)
+    toggle.fs:SetText(calls:IsShown() and "-" or "+")
+    box:Show()
+    ApplyKeys()
+    Refresh()
+    return true
+end
+H.BgSetup = Setup
+
+local cap   -- the key-setting overlay
+local function Close()
+    current = nil
+    if cap then cap:Hide() end
+    ClearOverrideBindings(box)   -- your keys do their normal jobs again outside battlegrounds
+    box:Hide()
+end
+
+-- key-setting mode: hover a call, press a key (Backspace clears it), Esc ends. Out of combat only; ends if a fight starts.
+local MODKEYS = { LSHIFT = true, RSHIFT = true, LCTRL = true, RCTRL = true, LALT = true, RALT = true, UNKNOWN = true }
+function H.BgBindKey(key)
+    if MODKEYS[key] then return end
+    if key == "ESCAPE" or InCombatLockdown() or not current then if cap then cap:Hide() end return end
+    local over
+    for _, b in ipairs(AllButtons()) do
+        if b.bindId and b:IsVisible() and b:IsMouseOver() then over = b break end
+    end
+    if not over then return end
+    local keys = KeyDB()
+    if key == "BACKSPACE" or key == "DELETE" then
+        keys[over.bindId] = nil
+    else
+        local full = (IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown() and "CTRL-" or "") .. (IsShiftKeyDown() and "SHIFT-" or "") .. key
+        -- one key, one call: the same key on this map (or on plan / voice, which every map has) is taken off
+        local mine = MapOfId(over.bindId)
+        for id, k in pairs(keys) do
+            if k == full and id ~= over.bindId and (MapOfId(id) == mine or MapOfId(id) == "*" or mine == "*") then keys[id] = nil end
+        end
+        keys[over.bindId] = full
+        local was = GetBindingAction and GetBindingAction(full)
+        if was and was ~= "" then
+            print(("|cff00c7ffVoidHonor|r: %s (normally %s) now says \"%s\" while you're in a battleground."):format(
+                (GetBindingText and GetBindingText(full)) or full, was, over.say or ""))
+        end
+    end
+    ApplyKeys()
+end
+function H.BgBindStart()
+    if InCombatLockdown() then print("|cff00c7ffVoidHonor|r: leave combat to set keys.") return end
+    if not current then print("|cff00c7ffVoidHonor|r: keys are set inside a battleground (each map has its own calls).") return end
+    if not cap then
+        cap = CreateFrame("Frame", "VoidHonorBgKeys", UIParent)
+        cap:SetAllPoints(UIParent)
+        cap:SetFrameStrata("FULLSCREEN_DIALOG")
+        cap:EnableKeyboard(true)
+        cap:EnableMouse(false)   -- the mouse still reaches the call buttons to hover them
+        local msg = cap:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+        msg:SetPoint("TOP", 0, -60)
+        msg:SetText("|cff00c7ffVoidHonor|r: hover a call and press a key (with Shift / Ctrl / Alt if you like).\n"
+            .. "|cffaaaaaaBackspace clears its key. Esc when you're done. Keys work only in battlegrounds.|r")
+        cap:SetScript("OnKeyDown", function(_, key) H.BgBindKey(key) end)
+    end
+    calls:Show(); toggle.fs:SetText("-"); DB().open = true   -- the calls need to be visible to hover them
+    cap:Show()
+end
+function H.BgClearKeys()
+    if not current then return end
+    local keys = KeyDB()
+    for id in pairs(keys) do if MapOfId(id) == current.key then keys[id] = nil end end
+    -- in combat the bindings can't change: the setup runs again when combat ends (Codex 2026-11-28)
+    if InCombatLockdown() then pending = true else ApplyKeys() end
+end
+
+-- 2: every change goes through here: the box's state worked out from scratch (in a battleground? on? which map?).
+-- In combat nothing secure may change, so it runs once when combat ends (a group change can't undo a queued close).
+local function Apply()
+    if InCombatLockdown() then pending = true return end
+    pending = nil
+    local m = (not DB().off) and MapNow() or nil
+    if m then Setup(m) else Close() end
+end
+H.BgApply = Apply
+
+----------------------------------------------------------------------
+-- the voice link window (also /vhonor voice and VoidHonor's Settings)
+----------------------------------------------------------------------
+-- (never assign the StaticPopupDialogs global itself, not even "= StaticPopupDialogs or {}": that write tainted it,
+-- and every Blizzard panel reading it ran "tainted by VoidHonor": character sheet bars, tooltips, action bar layout,
+-- the user 2026-11-28 "too many errors in ui")
+StaticPopupDialogs.VOIDHONOR_VOICE = {
+    text = "Your voice link for battlegrounds (a Discord invite, e.g. discord.gg/abc123). The Voice button posts it to battleground chat when you click it. Empty = no Voice button.",
+    button1 = OKAY or "OK", button2 = CANCEL or "Cancel",
+    hasEditBox = true, editBoxWidth = 260, maxLetters = 80,
+    timeout = 0, whileDead = true, hideOnEscape = true,
+    OnShow = function(self) local e = self.editBox or self.EditBox; if e then e:SetText(DB().voice or "") e:HighlightText() end end,
+    OnAccept = function(self)
+        local e = self.editBox or self.EditBox
+        local ok = H.SetVoiceLink(e and e:GetText() or "")
+        if not ok then
+            print("|cff00c7ffVoidHonor|r: that isn't a Discord invite (discord.gg/... or discord.com/invite/...). Nothing changed.")
+        end
+    end,
+    EditBoxOnEnterPressed = function(self) local p = self:GetParent(); StaticPopupDialogs.VOIDHONOR_VOICE.OnAccept(p); p:Hide() end,
+}
+function H.AskVoiceLink() StaticPopup_Show("VOIDHONOR_VOICE") end
+function H.SetVoiceLink(s)
+    local v = H.VoiceLinkCheck(s)
+    if v == nil then return false end
+    DB().voice = (v ~= "") and v or nil
+    Apply()                                    -- the Voice button now (or after combat)
+    return true
+end
+function H.VoiceLink() return DB().voice end
+
+----------------------------------------------------------------------
+-- events: set up on zone-in (synchronously), close on leaving, keep score and base colors fresh
+----------------------------------------------------------------------
+local ev = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_ENABLED", "AREA_POIS_UPDATED",
+    "UPDATE_UI_WIDGET", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED", "UNIT_AURA", "PLAYER_REGEN_DISABLED" }) do
+    pcall(ev.RegisterEvent, ev, e)
+end
+local lastRefresh = 0
+ev:SetScript("OnEvent", function(_, e, unit)
+    if e == "PLAYER_ENTERING_WORLD" or e == "ZONE_CHANGED_NEW_AREA" then zonedAt = GetTime(); Apply() return end
+    if e == "PLAYER_REGEN_DISABLED" then if cap then cap:Hide() end return end
+    if e == "PLAYER_REGEN_ENABLED" then if pending then Apply() end return end
+    if e == "UNIT_AURA" then
+        -- the gates opening (Preparation gone): the plan panel closes, the calls move up. Only while it can matter.
+        if unit == "player" and current and (lastPrep or GetTime() - zonedAt < 150) and PrepNow() ~= lastPrep then Apply() end
+        return
+    end
+    if e == "GROUP_ROSTER_UPDATE" or e == "PARTY_LEADER_CHANGED" then
+        -- lead / assist changed: the plan's first line switches between /rw and /i
+        if current or pending then Apply() end
+        return
+    end
+    -- AREA_POIS_UPDATED / UPDATE_UI_WIDGET: at most once a second
+    if not (box and box:IsShown()) then return end
+    local now = GetTime()
+    if now - lastRefresh < 1 then return end
+    lastRefresh = now
+    Refresh()
+end)
+
+-- /vhonor box on|off and /vhonor voice go through Core's slash command (H.BgSlash)
+function H.BgSlash(arg)
+    if arg == "voice" then H.AskVoiceLink() return true end
+    if arg == "box off" then DB().off = true; Apply(); print("|cff00c7ffVoidHonor|r: battleground box off (/vhonor box on)") return true end
+    if arg == "box on" then DB().off = nil; Apply(); print("|cff00c7ffVoidHonor|r: battleground box on") return true end
+    return false
+end

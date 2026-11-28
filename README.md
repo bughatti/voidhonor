@@ -20,6 +20,18 @@ Every change to your Rank Points, Honor and PvP reputations, with what caused it
 ## Battlegrounds
 Every match you play: map, won or lost, how long, and the Rank Points, Honor and kills it gave, counted from the moment you enter to the moment you leave, so a /reload inside doesn't break it. The game doesn't say how many Rank Points a win gives, so VoidHonor works it out from your own matches and the planner uses that.
 
+## Battleground box
+A thin strip at the top of the screen inside a battleground: the map, the score (in Warsong Gulch, the flag captures) and the bases each side holds. Open it for the plan for your faction on that map and one-click calls per base (**Inc**, **Inc 3+**, **Need help**, **Safe**), so nobody has to stop and type. In Alterac Valley it lists every bunker, tower, graveyard and mine with its owner, and an x on the ones that burned. You can add a voice link of your own for pugs to join.
+- **Calls grouped by color:** in Warsong Gulch, red for their flag carrier (tunnel, ramp, roof, their graveyard, mid, Kill EFC, EFC low, EFC slowed), blue for your flag room (Inc tunnel / ramp / roof, Flag taken, Flag back, Need D, I'm on D), green for the team. Hover a call to see what it says.
+- **Keys for your calls:** gear button → **Set keys for the calls**, hover a call and press a key. It works in combat and only inside battlegrounds, so your keys do their normal jobs everywhere else.
+- **Skull EFC:** when you lead or assist, Kill EFC also puts a skull on your target.
+
+## Honor shop
+What your Honor can buy, filtered to items your class can use: **Can buy now**, **Save up** (with how much more Honor you need) and **Locked** (the rank, level or reputation it still needs). VoidHonor already knows every PvP vendor on your side and where they stand. Click one you haven't visited for the way there. Open their window once and their prices show up here for every character on your account.
+
+## PvP quests
+Every WoW Forever PvP quest, sorted by what it means for your character: **in your log** (with where to turn it in), **open** (who gives it and where: click for the way there), **repeatable** turn-ins (marks, armor scraps), **locked** (the reputation it asks for, or the Field of Honor week before it) and **done**. Your battleground marks are shown too, since most turn-ins take them.
+
 ## World PvP
 VoidBounty is part of VoidHonor now.
 - **The nearby warning**: a box near the top of the screen while enemy players are around (**"3 Alliance nearby: Warrior 36, Mage 34, Druid 30"**). Players who killed you get a red line of their own and a warning sound.
@@ -35,6 +47,10 @@ Use the VoidHub button, or type `/vhonor`. VoidHonor's pages are in the VoidHub 
 
 Light on your game: no combat log. Rank and battlegrounds are read only when the game reports a change. Sharing sightings and deaths with your side can be turned off in Settings.
 
+## Credits
+
+The PvP vendor list (who sells what, and where) comes from VoidDB. **VoidDB**, the game data the Void addons ship, is built from Blizzard's game data, finds shared by Void players, and open data: NorgannonDB by Maro, QuestieDB, pfQuest by Shagu, DungeonJournal by Exehn and CMaNGOS classic-db (GPL-3.0; pfQuest MIT). Full credits and licences: NOTICE.txt in the addon folder. Thank you to all of them.
+
 ---
 
-*Part of the Void addon family by Vede · MIT licensed · [Source & bug reports](https://github.com/bughatti/voidhonor) · [All Void addons](https://www.curseforge.com/members/bughatti/projects) · free M+ & raid player lookups at [voidscout.io](https://voidscout.io) · more at [tinkerline.io](https://tinkerline.io) · [Discord](https://discord.gg/7ZHmx7zMDh)*
+*Part of the Void addon family by Vede · GPL-3.0 licensed · [Source & bug reports](https://github.com/bughatti/voidhonor) · [All Void addons](https://www.curseforge.com/members/bughatti/projects) · free M+ & raid player lookups at [voidscout.io](https://voidscout.io) · more at [tinkerline.io](https://tinkerline.io) · [Discord](https://discord.gg/7ZHmx7zMDh)*

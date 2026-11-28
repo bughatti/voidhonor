@@ -1,5 +1,15 @@
 # VoidHonor Changelog
 
+## 0.3.0 — 2026-11-28
+
+- **Battleground box:** a thin strip at the top of the screen inside a battleground: the map, the score (in Warsong Gulch, the flag captures) and the bases each side holds. Open it for your faction's plan on that map (**Shout plan** posts it to battleground chat) and one-click calls, so nobody has to stop and type. In Alterac Valley it lists every bunker, tower, graveyard and mine with its owner. Add your own voice link for pugs to join.
+- **Warsong Gulch calls grouped by color:** red for their flag carrier, blue for your flag room, green for the team, each group on its own rows. Includes EFC low, EFC slowed and I'm on D. Hover a call to see what it says.
+- **Keys for your calls:** gear button → Set keys for the calls: hover a call and press a key. They work in combat, only inside battlegrounds.
+- **Skull EFC:** with lead or assist, Kill EFC also marks your target with a skull.
+- **Honor shop:** what your Honor can buy, filtered to your class: Can buy now, Save up and Locked, with every PvP vendor on your side and the way there.
+- **PvP quests:** every WoW Forever PvP quest sorted for your character: in your log, open, repeatable, locked and done, with your battleground marks.
+- **License:** VoidHonor is GPL-3.0 now (its quest and vendor data is built on GPL-3.0 open data; credits in NOTICE.txt).
+
 ## 0.2.0 — 2026-11-27
 
 - **World PvP:** VoidBounty is part of VoidHonor now. The nearby warning, Blood debts, Sightings, tracking and Most wanted are in VoidHonor's pages, plus your honorable kills today, this week and by zone, and a Field of Honor weekly's kill progress. Coming from VoidBounty: keep it installed until each character has logged in once, and their data moves over by itself.

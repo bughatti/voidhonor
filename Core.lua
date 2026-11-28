@@ -34,6 +34,7 @@ local REPS = {
     Alliance = { { 2799, "Theramore Expeditionary Force", "Darkspear Islands" }, { 890, "Silverwing Sentinels", "Warsong Gulch" },
                  { 509, "The League of Arathor", "Arathi Basin" }, { 730, "Stormpike Guard", "Alterac Valley" } },
 }
+H.REPS = REPS
 -- rank names (rank 0 = "Civilian", as the PvP tab shows it)
 local RANK_NAMES = {
     Horde = { [0] = "Civilian", "Scout", "Grunt", "Sergeant", "Senior Sergeant", "First Sergeant", "Stone Guard",
@@ -68,6 +69,7 @@ local function Me() local n, r = UnitName("player"); return n and (n .. "-" .. (
 local listeners = {}
 function H.OnChange(fn) listeners[#listeners + 1] = fn end
 local function changed(what) for _, fn in ipairs(listeners) do pcall(fn, what) end end
+H.Notify = changed   -- other VoidHonor files (Shop.lua) tell the pages something changed
 
 ----------------------------------------------------------------------
 -- reads
@@ -564,6 +566,7 @@ VoidHubLaunchers.VoidHonor = { icon = "Interface\\Icons\\INV_BannerPVP_02", onCl
 
 SLASH_VOIDHONOR1, SLASH_VOIDHONOR2 = "/vhonor", "/voidhonor"
 SlashCmdList.VOIDHONOR = function(msg)
-    msg = (msg or ""):lower()
+    msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    if H.BgSlash and H.BgSlash(msg) then return end   -- /vhonor voice, /vhonor box on|off (BgBox.lua)
     if msg == "log" then Open("log") elseif msg == "bg" then Open("bgs") else Open() end
 end
