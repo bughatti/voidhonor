@@ -1,5 +1,9 @@
 # VoidHonor Changelog
 
+## 0.3.2 — 2026-11-29
+
+- **Fixed: the "Equipped" comparison boxes no longer flicker.** When an item tooltip refreshed while you hovered it (shop items, bag changes), the comparison boxes could flash at the game's default spot for an instant before jumping back under the tooltip. They now stay in place.
+
 ## 0.3.1 — 2026-11-28
 
 - **Before the gates open:** the battleground box shows your side's plan to read, with a big **Shout the plan** button, while the game's countdown runs. It folds away when the gates open.
