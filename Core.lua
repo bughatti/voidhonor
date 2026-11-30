@@ -262,7 +262,7 @@ local function Check()
     if not last then last = C.last or s end
     -- a new week: the cap rose
     if s.week and last.week and s.week ~= last.week then
-        addLog({ at = time(), kind = "week", what = ("Week %d: this week's cap is %s Rank Points"):format(s.week, fmtN(s.cap)) })
+        addLog({ at = time(), kind = "week", what = ("Week %d: this week's cap is %s Rank Points"):format(s.week + 1, fmtN(s.cap)) })   -- the Field of Honor week (counter + 1)
     end
     local d = { rp = s.rp - (last.rp or s.rp), honor = s.honor - (last.honor or s.honor), hk = s.hk - (last.hk or s.hk), reps = {} }
     local repAny = false

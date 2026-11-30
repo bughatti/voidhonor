@@ -125,7 +125,9 @@ local function PlanBuild(host)
         end
         local r, N = p.rank, H.Num
         P.rank:SetText(("%sRank %d|r  %s"):format(CYAN, r.rank, r.name))
-        P.season:SetText(("Week %s%s"):format(r.week or "?", p.resetIn and ("  ·  cap rises in " .. H.Duration(p.resetIn)) or ""))
+        -- the Field of Honor week (the game counter + 1, H.FoHWeekNow; the user 11-30: "it says week 3", Week 4 is this week)
+        local wk = (H.FoHWeekNow and H.FoHWeekNow()) or (r.week and r.week + 1)
+        P.season:SetText(("Week %s%s"):format(wk or "?", p.resetIn and ("  ·  cap rises in " .. H.Duration(p.resetIn)) or ""))
         P.barLabel:SetText(("This week: %s%s|r of %s Rank Points %s(this week's cap, rank %s)|r"):format(GOLD, N(r.rp), N(r.cap or 0), K.GREY, tostring(r.weekRank or "?")))
         P.bar:Fill(r.rp, r.cap or r.rp)
         P.bar.text:SetText(("%s / %s"):format(N(r.rp), N(r.cap or 0)))
@@ -251,6 +253,7 @@ local function ListPanel(host, headFn, itemsFn)
         P.list:SetData(itemsFn(H), true)
     end
     P:SetScript("OnShow", render)
+    P.render = render
     local H = HH()
     if H and H.OnChange then H.OnChange(function() render() end) end
     return P
@@ -378,6 +381,7 @@ local function ItemName(e)
     local c = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
     if C_Item.RequestLoadItemDataByID and not C_Item.GetItemNameByID(e.id) then C_Item.RequestLoadItemDataByID(e.id) end
     return (c and c.hex or "|cffffffff") .. name .. "|r" .. (e.owned and (K.GREY .. "  (owned)|r") or "")
+        .. (e.gain and (" |cff55ff55" .. (e.pct and (e.pct > 500 and "+500%+" or ("+%d%%"):format(e.pct)) or "upgrade") .. "|r") or "")
 end
 -- copper as "200g", "1g 50s", "75s 20c"
 local function Money(c)
@@ -399,7 +403,7 @@ local function Cost(H, e)
 end
 
 local function ShopBuild(host)
-    return ListPanel(host, function(H)
+    local P = ListPanel(host, function(H)
         local s = H.Shop()
         return CYAN .. "Honor shop|r  " .. K.GREY .. "PvP vendors' items your class can use, by what your Honor (and gold) buys|r\n"
             .. ("You have %s%s Honor|r  " .. K.GREY .. "\194\183  prices from %d vendor%s you've opened|r"):format(GOLD, H.Num(s.have), s.vendors, s.vendors == 1 and "" or "s")
@@ -407,6 +411,25 @@ local function ShopBuild(host)
         local s = H.Shop()
         local out = {}
         local function head(text) out[#out + 1] = { a = CYAN .. text .. "|r" } end
+        -- what beats your gear, best first (scored by VoidGear), whatever stands in the way: the user, 2026-11-30, couldn't
+        -- find a Revered dagger that was an upgrade among dozens of potions, tabards and staves
+        if s.up and #s.up > 0 then
+            head(("Upgrades for you (%d)  |cff888888closest first|r"):format(#s.up))
+            for _, e in ipairs(s.up) do
+                local st
+                if e.state == "now" then st = "|cff55ff55can buy now|r  " .. Cost(H, e)
+                elseif e.state == "locked" then st = "|cffff9944needs " .. (e.block or "?") .. "|r  " .. Cost(H, e)
+                else
+                    local need = {}
+                    if (e.more or 0) > 0 then need[#need + 1] = H.Num(e.more) .. " more Honor" end
+                    if (e.moreGold or 0) > 0 then need[#need + 1] = Money(e.moreGold) .. " more" end
+                    for _, s2 in ipairs(e.short or {}) do need[#need + 1] = s2 end
+                    st = Cost(H, e) .. "  |cffff9944" .. table.concat(need, ", ") .. "|r"
+                end
+                out[#out + 1] = { t = e.upSlot or e.slot, a = ItemName(e), b = st .. K.GREY .. "  \194\183 " .. e.vendor .. "|r", itemID = e.id,
+                    tip = e.vendor .. (e.where and e.where ~= "" and (", " .. e.where) or "") }
+            end
+        end
         if #s.now > 0 then
             head(("Can buy now (%d)"):format(#s.now))
             for _, e in ipairs(s.now) do
@@ -450,6 +473,16 @@ local function ShopBuild(host)
         if #out == 0 then out[1] = { a = K.GREY .. "no PvP vendor known for your side yet|r" } end
         return out
     end)
+    -- an item VoidGear couldn't score yet (its data was loading) arriving: redraw, only for items VoidGear waits on
+    -- (VoidGear.ForeverUI.Wants), at most once a second, only while open (the redraw-loop rule, 2026-11-30)
+    local queued
+    K.LiveEvents(P, { "GET_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT" }, function(e, id, ok)
+        local VG = _G.VoidGear and _G.VoidGear.ForeverUI
+        if not (VG and VG.Wants and VG.Wants(e, id, ok)) or queued then return end
+        queued = true
+        C_Timer.After(1, function() queued = false; if P:IsVisible() and P.render then P.render() end end)
+    end, 0)
+    return P
 end
 
 ----------------------------------------------------------------------

@@ -1,5 +1,10 @@
 # VoidHonor Changelog
 
+## 0.3.6 — 2026-11-30
+
+- **Honor shop: Upgrades for you, on top** (with VoidGear): every item that beats what you wear, with how much better it is ("+23%"), its slot, and what still stands in the way: can buy now, how much more Honor or gold, or the reputation, level or rank it needs. The ones you can get soonest come first. Before, a Revered dagger that was an upgrade sat somewhere among dozens of potions, tabards and staves.
+- **Planner:** the week at the top is the Field of Honor week (it said Week 3 while Week 4 was the current one).
+
 ## 0.3.5 — 2026-11-30
 
 - **Fixed: Field of Honor showed next week as open.** With Week 4 done, Week 5 showed as open on the PvP quests page, but Wizzik only offers it after the weekly reset. A week now opens with its calendar week, and the next one says so with a countdown ("needs the weekly reset (in 18h 5m)"). The planner counts the right weeks too.

@@ -235,7 +235,8 @@ function H.Shop()
     local myLevel = UnitLevel("player") or 0
     local money = GetMoney and GetMoney() or 0
     if secret(money) then money = 0 end
-    local out = { now = {}, save = {}, rank = {}, owned = {}, vendors = 0, names = {}, have = have, myRank = myRank }
+    local out = { up = {}, now = {}, save = {}, rank = {}, owned = {}, vendors = 0, names = {}, have = have, myRank = myRank }
+    local VG = _G.VoidGear and _G.VoidGear.ForeverUI   -- scores items against what you wear (optional)
     local seen = {}
     for _, v in pairs(DB()) do
         if not v.side or v.side == H.Side() then
@@ -259,19 +260,27 @@ function H.Shop()
                         e.block = RepBlock(it.req)
                     end
                     e.short = Short(it.other)
+                    -- does it beat what you wear? (VoidGear's own scoring, when it's loaded)
+                    if not e.owned and VG and VG.Gain then
+                        local ok, g = pcall(VG.Gain, VG, it.id)
+                        if ok and g then e.gain, e.pct, e.upSlot = g.gain, g.pct, g.slotName end
+                    end
                     -- something you already have isn't a thing to buy or save for (seen 2026-11-28: the owned Greater
                     -- Insignia sat under Save up, "3,384 more Honor"): its own group at the bottom
                     if e.owned then
-                        out.owned[#out.owned + 1] = e
+                        e.state = "owned"; out.owned[#out.owned + 1] = e
                     elseif e.block then
-                        out.rank[#out.rank + 1] = e
+                        e.state = "locked"; out.rank[#out.rank + 1] = e
                     elseif e.honor <= have and (e.gold or 0) <= money and not e.short then
-                        out.now[#out.now + 1] = e
+                        e.state = "now"; out.now[#out.now + 1] = e
                     else
                         e.more = math.max(0, e.honor - have)
                         e.moreGold = math.max(0, (e.gold or 0) - money)
-                        out.save[#out.save + 1] = e
+                        e.state = "save"; out.save[#out.save + 1] = e
                     end
+                    -- upgrades also get their own group on top, best first (the user, 2026-11-30: a Revered dagger
+                    -- that was an upgrade got lost among dozens of potions, tabards and staves)
+                    if e.gain then out.up[#out.up + 1] = e end
                 end
             end
         end
@@ -282,6 +291,18 @@ function H.Shop()
         return (a.name or "") < (b.name or "")
     end
     table.sort(out.now, byCost); table.sort(out.save, byCost); table.sort(out.owned, byCost)
+    -- reachable first (seen in game 2026-11-30: nine Rank 14 weapons sat above the Revered dagger the user was after, at
+    -- rank 4): can buy now, then saving up, then a reputation or level away, then a rank away; biggest upgrade first
+    local function tier(e)
+        if e.state == "now" then return 1 elseif e.state == "save" then return 2 end
+        return (e.rankNeed and e.rankNeed > myRank) and 4 or 3
+    end
+    table.sort(out.up, function(a, b)
+        local ta, tb = tier(a), tier(b)
+        if ta ~= tb then return ta < tb end
+        if a.gain ~= b.gain then return a.gain > b.gain end
+        return byCost(a, b)
+    end)
     table.sort(out.rank, function(a, b) if (a.rankNeed or 0) ~= (b.rankNeed or 0) then return (a.rankNeed or 0) < (b.rankNeed or 0) end return byCost(a, b) end)
     table.sort(out.names)
     -- the vendors nobody has opened yet (VendorData.lua, from VoidDB): who and where, and how many of their items
