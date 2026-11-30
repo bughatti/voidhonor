@@ -1,5 +1,10 @@
 # VoidHonor Changelog
 
+## 0.3.5 — 2026-11-30
+
+- **Fixed: Field of Honor showed next week as open.** With Week 4 done, Week 5 showed as open on the PvP quests page, but Wizzik only offers it after the weekly reset. A week now opens with its calendar week, and the next one says so with a countdown ("needs the weekly reset (in 18h 5m)"). The planner counts the right weeks too.
+- **VoidHub window (WoW Forever): no more redrawing over and over.** Its pages redraw only when something they're waiting for arrives. The Quest Book page used to redraw whenever any item loaded anywhere in the game (tooltips, the Auction House), and the gear upgrade pages could redraw every second with a short pause.
+
 ## 0.3.4 — 2026-11-30
 
 - **World PvP sharing is now your choice.** Enemy players you see and who killed you stay on your computer unless you turn on sharing with your side (VoidHub > PvP rank > Settings: "Share my sightings with my side", "Share my deaths"). Both were on by default before; they're switched off once, with one chat line saying so, and after that VoidHonor keeps whatever you pick. Sightings and Most wanted from players who do share still show for you.

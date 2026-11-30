@@ -158,16 +158,22 @@ local function FindFoH()
     table.sort(out, function(a, b) return a.week < b.week end)
     return out
 end
+-- The Field of Honor week you can pick up now = the rank's weekNumber + 1 (measured 2026-11-30: weekNumber 3 while
+-- Week 4 was the one Wizzik offered and Week 5 wasn't, the reset a day away; the same 3 on 11-27). nil = unknown.
+function H.FoHWeekNow()
+    local r = H.Rank()
+    return r and r.week and (r.week + 1) or nil
+end
+
 -- state per week: "done", "log" (in your quest log), "open" (this week or earlier, not taken), "locked" (a later week)
 function H.Weeklies()
-    local r = H.Rank()
-    local week = r and r.week or 1
+    local now = H.FoHWeekNow() or 1
     local out = {}
     for _, q in ipairs(FindFoH()) do
         local st
         if call(C_QuestLog, "IsQuestFlaggedCompleted", q.id) then st = "done"
         elseif call(C_QuestLog, "GetLogIndexForQuestID", q.id) then st = "log"
-        elseif q.week <= week then st = "open"
+        elseif q.week <= now then st = "open"
         else st = "locked" end
         local obj
         if st == "log" then   -- its objective, as the quest log says it ("3/3 Complete 3 Warsong Gulch Battlegrounds")

@@ -85,6 +85,19 @@ function H.Quests()
             if foh then
                 if not done and not log and not prevFoH then lock = "the week before it" end
                 if not done and not log and prevFoH and level < 60 then lock = "level 60" end
+                -- and its calendar week: Week 5 isn't offered before the reset even with Week 4 done (the user,
+                -- 2026-11-30: "you show week 5 open, its not, i just went down to him")
+                local wk = tonumber((q[1] or ""):match("Week (%d+)"))
+                local now = H.FoHWeekNow and H.FoHWeekNow()
+                if not done and not log and not lock and wk and now and wk > now then
+                    if wk == now + 1 then
+                        local s = H.ResetIn and H.ResetIn()
+                        lock = s and s > 0 and ("the weekly reset (in %s)"):format(s >= 86400 and (math.floor(s / 86400) .. "d " .. math.floor(s % 86400 / 3600) .. "h")
+                            or (math.floor(s / 3600) .. "h " .. math.floor(s % 3600 / 60) .. "m")) or "the weekly reset"
+                    else
+                        lock = ("%d more weekly resets"):format(wk - now)
+                    end
+                end
                 prevFoH = done
             end
             if log then
