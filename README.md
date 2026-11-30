@@ -26,6 +26,7 @@ A thin strip at the top of the screen inside a battleground: the map, the score 
 - **Keys for your calls:** gear button → **Set keys for the calls**, hover a call and press a key. It works in combat and only inside battlegrounds, so your keys do their normal jobs everywhere else.
 - **Skull EFC:** when you lead or assist, Kill EFC also puts a skull on your target.
 - **Before the gates open:** the box shows the plan to read, with a big **Shout the plan** button, for as long as the game's countdown runs.
+- **Capture timers:** in Arathi Basin, Darkspear Islands and Alterac Valley, every base, tower or graveyard being taken gets a small bubble under the box. It counts down in the attacking side's color and goes dark when it's over, saying **taken**, **held** or **burned**. Click a bubble to say it in battleground chat ("ST: Horde caps in 0:42"). If you came in mid-fight, a bubble shows the longest it can still take, never a guess.
 
 ## Honor shop
 What your Honor can buy, filtered to items your class can use: **Can buy now**, **Save up** (with how much more Honor you need) and **Locked** (the rank, level or reputation it still needs). VoidHonor already knows every PvP vendor on your side and where they stand. Click one you haven't visited for the way there. Open their window once and their prices show up here for every character on your account.

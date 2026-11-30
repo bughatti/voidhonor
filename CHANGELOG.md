@@ -1,5 +1,11 @@
 # VoidHonor Changelog
 
+## 0.3.3 — 2026-11-29
+
+- **Capture timers in the battleground box:** in Arathi Basin, Darkspear Islands and Alterac Valley, every base, tower or graveyard being taken gets a small bubble under the box, counting down in the attacking side's color (1 minute; 5 minutes in Alterac Valley). When it's over the bubble goes dark and says how it ended: **taken**, **held** (defended in time) or **burned** (an Alterac Valley tower). Click a bubble to say it in battleground chat. If you joined or reloaded mid-capture, the bubble shows the longest it can still take instead of guessing.
+- **After the win:** the "Before the gates open" plan no longer comes back over the score screen.
+- **VoidHub Start page:** the weather where you are, next to your zone, with an animated sky behind your name: rain, snow, sandstorm, the sun by day, or the moon and stars on a clear night.
+
 ## 0.3.2 — 2026-11-29
 
 - **Fixed: the "Equipped" comparison boxes no longer flicker.** When an item tooltip refreshed while you hovered it (shop items, bag changes), the comparison boxes could flash at the game's default spot for an instant before jumping back under the tooltip. They now stay in place.

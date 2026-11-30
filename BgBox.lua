@@ -44,6 +44,7 @@ local BASE_CALLS = { { "Inc", "Inc %s" }, { "Inc 3+", "Inc %s 3+" }, { "Help", "
 local MAPS = {
     {
         key = "DI", name = "Darkspear Islands", short = "Darkspear", inst = {}, uiMap = { [2524] = true },
+        capTime = 60,   -- seconds a base takes to capture (WoW Forever; capture timers, BgTimers.lua)
         bases = { { "Camp", "Camp" }, { "Ruins", "Ruins" }, { "Abandoned Tower", "Tower" }, { "Shipwreck Cove", "Cove" } },
         calls = { { "Kill EFC", "Kill EFC!", "e", lead = SKULL_KILL }, { "EFC W", "EFC west bridge", "e" }, { "EFC E", "EFC east bridge", "e" },
             { "Flag up", "Flag up!", "t" }, { "Our FC", "Our FC, peel for them", "t" }, { "Hold 3", "Hold 3, don't chase a 4th", "t" } },
@@ -56,6 +57,7 @@ local MAPS = {
     },
     {
         key = "AB", name = "Arathi Basin", short = "Arathi Basin", inst = { [529] = true }, uiMap = { [1461] = true },
+        capTime = 60,
         bases = { { "Stables", "ST" }, { "Farm", "Farm" }, { "Blacksmith", "BS" }, { "Lumber Mill", "LM" }, { "Gold Mine", "GM" } },
         calls = { { "N bridge", "Fight at the north bridge" }, { "S bridge", "Fight at the south bridge" },
             { "Hold 3", "Hold 3, don't overextend" }, { "No chase", "Don't chase on the roads" } },
@@ -92,6 +94,7 @@ local MAPS = {
     },
     {
         key = "AV", name = "Alterac Valley", short = "Alterac Valley", inst = { [30] = true }, uiMap = { [1459] = true },
+        capTime = 300,  -- towers, bunkers and graveyards: 5 minutes on WoW Forever (4 min on retail)
         bases = {},
         -- a live status block (no buttons: 17 objectives), from the map's own names and owners (measured 2026-11-27)
         status = {
@@ -386,7 +389,16 @@ local PREP_IDS = { [44521] = true, [32727] = true, [422621] = true }   -- 422621
 -- readable at all), so the gates are read from the game's own countdown instead: START_TIMER, type 0 = the
 -- battleground begin timer (Blizzard's Timer.lua draws the bar from it). prepEnds = when it runs out.
 local prepEnds = 0
+-- the match is over (a winner is known): no plan panel, no capture timers. At the end of Arathi Basin (2026-11-29) the
+-- plan panel came back over the score screen and a bubble kept counting with the game already won.
+local function MatchOver()
+    if not GetBattlefieldWinner then return false end
+    local ok, w = pcall(GetBattlefieldWinner)
+    return ok and w ~= nil and not (issecretvalue and issecretvalue(w))
+end
+H.BgMatchOver = MatchOver
 local function PrepNow()
+    if MatchOver() then return false end
     if GetTime() < prepEnds then return true end
     if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return false end
     for i = 1, 40 do
@@ -486,6 +498,8 @@ local function Refresh()
     box.scoreText = txt   -- the test reads it
 end
 H.BgRefresh = Refresh
+-- the box and the battleground it is set for (BgTimers.lua hangs the capture timers under it)
+function H.BgState() return box, current, calls, prep end
 
 -- set every button for this map and side (out of combat only)
 local function Setup(m)
