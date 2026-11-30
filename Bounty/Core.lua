@@ -55,8 +55,16 @@ function ns.realChar()
     local c = VoidHonorBountyCharDB
     c.marked = c.marked or {}
     c.track = c.track or {}
-    if c.shareSeen == nil then c.shareSeen = true end      -- send my sightings to my side
-    if c.shareDeaths == nil then c.shareDeaths = true end  -- notoriety: "killed by X" to my side (the user: on by default)
+    -- Sharing other players' names is opt-in (the user, 2026-11-30, after China banned addons that collect and share
+    -- other players' data and Blizzard's "naming and shaming" rule: research reports/WoW addon data scoring bans.md).
+    -- Until then both were on by default and saved as true for every character, so a choice can't be told from the
+    -- default: both go off once (shareOptIn = 1, with one chat line if they were on); after that the player decides.
+    if c.shareOptIn ~= 1 then
+        if c.shareSeen ~= false or c.shareDeaths ~= false then
+            if c.shareSeen ~= nil or c.shareDeaths ~= nil then c.shareNotice = true end   -- an older character: tell once
+        end
+        c.shareSeen, c.shareDeaths, c.shareOptIn = false, false, 1
+    end
     if c.alerts == nil then c.alerts = true end          -- the nearby line
     if c.sound == nil then c.sound = true end            -- a sound when a Marked player shows up
     if c.quiet == nil then c.quiet = true end
@@ -369,6 +377,16 @@ f:SetScript("OnEvent", function(_, ev, a1)
     if ev == "PLAYER_LOGIN" then
         ns.db(); ns.char()
         myFaction = UnitFactionGroup("player")
+        -- once, for a character that shared before 2026-11-30 (realChar above): a little after login, so it isn't lost
+        if ns.realChar().shareNotice then
+            C_Timer.After(10, function()
+                local c = ns.realChar()
+                if not c.shareNotice then return end
+                c.shareNotice = nil
+                ns.say("sharing your sightings and deaths with your side is now off. Turn it on if you want to:"
+                    .. " VoidHub > PvP rank > Settings.")
+            end)
+        end
     elseif ev == "NAME_PLATE_UNIT_ADDED" then look(a1, "nameplate")
     elseif ev == "PLAYER_TARGET_CHANGED" then look("target", "target")
     elseif ev == "UPDATE_MOUSEOVER_UNIT" then look("mouseover", "mouseover")

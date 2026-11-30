@@ -38,7 +38,7 @@ Every WoW Forever PvP quest, sorted by what it means for your character: **in yo
 VoidBounty is part of VoidHonor now.
 - **The nearby warning**: a box near the top of the screen while enemy players are around (**"3 Alliance nearby: Warrior 36, Mage 34, Druid 30"**). Players who killed you get a red line of their own and a warning sound.
 - **Blood debts**: every enemy player who killed you, read from the death recap: how many times, where, when you last saw them.
-- **Sightings**: enemy players seen by you and the other Void players of your side, per zone, with **Danger here** for your zone. **Track** a player to hear the moment anyone on your side sees them.
+- **Sightings**: enemy players seen by you and by the Void players of your side who share theirs, per zone, with **Danger here** for your zone. **Track** a player to hear the moment anyone on your side sees them.
 - **Most wanted**: who's killing your side this week.
 - **Your honorable kills**: today, this week and by zone, with the Honor each gave, and the progress of a Field of Honor weekly that asks for kills.
 
@@ -47,7 +47,7 @@ Coming from VoidBounty? Keep it installed until each of your characters has logg
 ## Open it
 Use the VoidHub button, or type `/vhonor`. VoidHonor's pages are in the VoidHub window, under PvP and groups.
 
-Light on your game: no combat log. Rank and battlegrounds are read only when the game reports a change. Sharing sightings and deaths with your side can be turned off in Settings.
+Light on your game: no combat log. Rank and battlegrounds are read only when the game reports a change. Your sightings and deaths stay on your computer unless you choose to share them with your side (Settings).
 
 ## Credits
 

@@ -32,10 +32,20 @@ local function npcKey()
     return g:match("^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)")
 end
 
+-- the PvP vendors VoidDB knows (VendorData.lua), by name: some sell only for gold behind a reputation (Jekyll
+-- Flandring, Frostwolf Supply Officer: the Frostwolf horn is 200g at Exalted). The user, 2026-11-30: "i opened Jekyll
+-- and it didnt update" - only vendors with an Honor price were recorded, so he stayed under "Vendors to open once".
+local function KnownVendor(name)
+    if type(name) ~= "string" or secret(name) then return false end
+    for _, v in ipairs(ns.PVP_VENDORS or {}) do if v[1] == name then return true end end
+    return false
+end
+
 local function Record()
     local n = GetMerchantNumItems and GetMerchantNumItems() or 0
     if n == 0 then return false end
     local items, honorAny = {}, false
+    local known = KnownVendor(UnitName and UnitName("npc"))
     -- a currency cost comes back with its name as the 4th value; the link may not be a currency link (Blizzard's
     -- MerchantFrame reads it that way), so Honor is matched on the currency id OR on Honor's own name (Codex 11-27)
     local hc = C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo and C_CurrencyInfo.GetCurrencyInfo(HONOR)
@@ -46,6 +56,10 @@ local function Record()
         if id then
             local info = C_MerchantFrame and C_MerchantFrame.GetItemInfo and C_MerchantFrame.GetItemInfo(i)
             local it = { id = id, name = info and info.name or nil, stack = info and info.stackCount or nil }
+            -- the gold price (copper), when there is one
+            local price = info and info.price
+            if price == nil and GetMerchantItemInfo then price = select(3, GetMerchantItemInfo(i)) end
+            if type(price) == "number" and not secret(price) and price > 0 then it.gold = price end
             local costs = GetMerchantItemCostInfo and GetMerchantItemCostInfo(i) or 0
             for k = 1, costs do
                 local _, value, clink, cname = GetMerchantItemCostItem(i, k)
@@ -73,7 +87,7 @@ local function Record()
             items[#items + 1] = it
         end
     end
-    if not honorAny then return false end
+    if not (honorAny or known) then return false end
     -- the window can be filtered (a narrower view lists fewer items): merge with what was seen before, never shrink
     local key = npcKey() or (UnitName and UnitName("npc")) or "?"
     local old = DB()[key]
@@ -219,6 +233,8 @@ function H.Shop()
     local r = H.Rank()
     local myRank = r and r.rank or 0
     local myLevel = UnitLevel("player") or 0
+    local money = GetMoney and GetMoney() or 0
+    if secret(money) then money = 0 end
     local out = { now = {}, save = {}, rank = {}, owned = {}, vendors = 0, names = {}, have = have, myRank = myRank }
     local seen = {}
     for _, v in pairs(DB()) do
@@ -226,10 +242,11 @@ function H.Shop()
             out.vendors = out.vendors + 1
             out.names[#out.names + 1] = v.name
             for _, it in ipairs(v.items or {}) do
-                if it.honor and not seen[it.id] and Usable(it.id) and ClassOK(it.classes) then
+                -- priced in Honor, gold or marks (a PvP vendor that sells only for gold is recorded too: KnownVendor)
+                if (it.honor or it.gold or it.other) and not seen[it.id] and Usable(it.id) and ClassOK(it.classes) then
                     seen[it.id] = true
                     local _, _, _, equipLoc = C_Item.GetItemInfoInstant(it.id)
-                    local e = { id = it.id, name = it.name, honor = it.honor, other = it.other, vendor = v.name,
+                    local e = { id = it.id, name = it.name, honor = it.honor or 0, gold = it.gold, other = it.other, vendor = v.name,
                         where = v.sub ~= "" and v.sub or v.zone, slot = SLOT[equipLoc or ""] or "",
                         owned = (C_Item.GetItemCount and C_Item.GetItemCount(it.id, true) or 0) > 0,
                         rankNeed = RankNeeded(it.req), levelNeed = LevelNeeded(it.req), req = it.req }
@@ -248,17 +265,22 @@ function H.Shop()
                         out.owned[#out.owned + 1] = e
                     elseif e.block then
                         out.rank[#out.rank + 1] = e
-                    elseif e.honor <= have and not e.short then
+                    elseif e.honor <= have and (e.gold or 0) <= money and not e.short then
                         out.now[#out.now + 1] = e
                     else
                         e.more = math.max(0, e.honor - have)
+                        e.moreGold = math.max(0, (e.gold or 0) - money)
                         out.save[#out.save + 1] = e
                     end
                 end
             end
         end
     end
-    local function byCost(a, b) if a.honor ~= b.honor then return a.honor < b.honor end return (a.name or "") < (b.name or "") end
+    local function byCost(a, b)
+        if a.honor ~= b.honor then return a.honor < b.honor end
+        if (a.gold or 0) ~= (b.gold or 0) then return (a.gold or 0) < (b.gold or 0) end
+        return (a.name or "") < (b.name or "")
+    end
     table.sort(out.now, byCost); table.sort(out.save, byCost); table.sort(out.owned, byCost)
     table.sort(out.rank, function(a, b) if (a.rankNeed or 0) ~= (b.rankNeed or 0) then return (a.rankNeed or 0) < (b.rankNeed or 0) end return byCost(a, b) end)
     table.sort(out.names)

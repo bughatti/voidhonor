@@ -1,5 +1,10 @@
 # VoidHonor Changelog
 
+## 0.3.4 — 2026-11-30
+
+- **World PvP sharing is now your choice.** Enemy players you see and who killed you stay on your computer unless you turn on sharing with your side (VoidHub > PvP rank > Settings: "Share my sightings with my side", "Share my deaths"). Both were on by default before; they're switched off once, with one chat line saying so, and after that VoidHonor keeps whatever you pick. Sightings and Most wanted from players who do share still show for you.
+- **Honor shop: vendors who sell for gold count too.** The Frostwolf and Stormpike Supply Officers (Jekyll Flandring and others) sell for gold once your reputation is high enough, not for Honor, so opening one left them under "Vendors to open once" and their items never showed. Now their items are listed with their gold price: under Can buy now when you have the gold, under Save up with how much more you need, or locked behind the reputation they ask for (the Horn of the Frostwolf Howler: 200g at Exalted).
+
 ## 0.3.3 — 2026-11-29
 
 - **Capture timers in the battleground box:** in Arathi Basin, Darkspear Islands and Alterac Valley, every base, tower or graveyard being taken gets a small bubble under the box, counting down in the attacking side's color (1 minute; 5 minutes in Alterac Valley). When it's over the bubble goes dark and says how it ended: **taken**, **held** (defended in time) or **burned** (an Alterac Valley tower). Click a bubble to say it in battleground chat. If you joined or reloaded mid-capture, the bubble shows the longest it can still take instead of guessing.
