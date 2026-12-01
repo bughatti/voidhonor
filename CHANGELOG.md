@@ -1,5 +1,10 @@
 # VoidHonor Changelog
 
+## 0.3.9 — 2026-12-01
+
+- **Your battlegrounds are now in the combat log.** The combat log only went on while you were PvP-flagged out in the world, so games queued from a city weren't recorded. It now turns on when you enter a battleground, unless something else already turned it on, and goes off again after you leave. The "Auto combat log" option still switches it off.
+- **PvP rank page: the next rank is marked on the bar.** The bar runs to this week's cap (10,200 this week), which is easy to mistake for what the next rank needs. A white line above the bar now marks where your next rank sits on it, with its Rank Points and name on top, for example "5,250 First Sergeant". If the next rank is above this week's cap, the mark sits at the end of the bar and says "after the reset".
+
 ## 0.3.8 — 2026-11-30
 
 - **Alterac Valley turn-ins on the battleground box:** a line above the box shows what you're carrying to hand in for your side (Armor Scraps, Soldier's Blood or Storm Crystals, the officers' Flesh or Medals, Ram or Frostwolf Hides, the Skull of Korrak) and who takes it ("12 Armor Scraps (Smith Regzar)"), biggest pile first. **Click a line for the way to that person** (their spot also goes to chat). It updates as you loot and goes away when you have nothing to turn in. Alterac Valley is the only battleground with things to collect during a match on WoW Forever.

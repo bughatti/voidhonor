@@ -27,6 +27,18 @@ local calmSince
 local function clState()
     local d = ns.realDB()
     if not LoggingCombat then return end
+    -- inside a battleground: log it, so the games can be reviewed afterwards (the user, 2026-12-01: 50+ BGs on
+    -- 11-29/30 and none in the log; he queues from Orgrimmar, resting, so the world rule above never turned it on).
+    -- We own it like the world log: leaving the BG, the rules below turn it off (5 min unflagged / no kill reader).
+    local _, itype = IsInInstance()
+    if itype == "pvp" then
+        calmSince = nil
+        if ns.char().autolog ~= false and not LoggingCombat() and pcall(LoggingCombat, true) and LoggingCombat() then
+            d.clOwned = true
+            ns.Log("log", "combat log turned ON (battleground)")
+        end
+        return
+    end
     if not ns.KILLS then
         -- no kill reader on this PC: the log only proves kills, so never touch it; one we turned
         -- on before (an earlier version) goes back off, once

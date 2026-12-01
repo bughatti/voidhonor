@@ -47,24 +47,48 @@ local function PlanBuild(host)
     P.season = K.Text(P, "GameFontHighlightSmall"); P.season:SetPoint("TOPRIGHT", -16, -16); P.season:SetJustifyH("RIGHT")
 
     P.barLabel = K.Text(P, "GameFontHighlightSmall"); P.barLabel:SetPoint("TOPLEFT", 16, -40)
-    P.bar = K.Bar(P, 300, 18); P.bar:SetPoint("TOPLEFT", 16, -56); P.bar:SetPoint("RIGHT", P, "RIGHT", -16, 0)
-    P.rankLine = K.Text(P, "GameFontHighlightSmall"); P.rankLine:SetPoint("TOPLEFT", 16, -80); P.rankLine:SetPoint("RIGHT", -16, 0); P.rankLine:SetJustifyH("LEFT")
+    P.bar = K.Bar(P, 300, 18); P.bar:SetPoint("TOPLEFT", 16, -89); P.bar:SetPoint("RIGHT", P, "RIGHT", -16, 0)
+    -- the next-rank mark (the user 12-01: white, above the bar, the rank above the line; a gold line through the bar
+    -- covered its "x / y"): a white line up from the bar's top edge, the points + rank name on top of it
+    P.markF = CreateFrame("Frame", nil, P)
+    P.markF:SetAllPoints(P)
+    P.markF:SetFrameLevel((P.bar:GetFrameLevel() or 1) + 5)
+    P.markLine = P.markF:CreateTexture(nil, "OVERLAY")
+    P.markLine:SetColorTexture(1, 1, 1, 0.95)
+    P.markLine:SetWidth(2)
+    P.markText = K.Text(P.markF, "GameFontHighlightSmall")
+    function P.placeMark()
+        local w = P.bar:GetWidth() or 0
+        if not P.markAt or w <= 0 then P.markLine:Hide(); P.markText:Hide(); return end
+        local x = math.floor(w * P.markAt + 0.5)
+        P.markLine:ClearAllPoints()
+        P.markLine:SetPoint("BOTTOM", P.bar, "TOPLEFT", x, 0)
+        P.markLine:SetPoint("TOP", P.bar, "TOPLEFT", x, 18)
+        P.markText:ClearAllPoints()
+        local tw = P.markText:GetStringWidth() or 0
+        if x < tw / 2 then P.markText:SetPoint("BOTTOMLEFT", P.bar, "TOPLEFT", 0, 20)               -- near the left end
+        elseif x > w - tw / 2 then P.markText:SetPoint("BOTTOMRIGHT", P.bar, "TOPRIGHT", 0, 20)     -- near the right end
+        else P.markText:SetPoint("BOTTOM", P.bar, "TOPLEFT", x, 20) end
+        P.markLine:Show(); P.markText:Show()
+    end
+    P.bar:HookScript("OnSizeChanged", function() P.placeMark() end)
+    P.rankLine = K.Text(P, "GameFontHighlightSmall"); P.rankLine:SetPoint("TOPLEFT", 16, -113); P.rankLine:SetPoint("RIGHT", -16, 0); P.rankLine:SetJustifyH("LEFT")
 
     P.cards = {}
     for i = 1, 3 do
         local c = card(P, 262, 74)
-        if i == 1 then c:SetPoint("TOPLEFT", 16, -102) else c:SetPoint("TOPLEFT", P.cards[i - 1], "TOPRIGHT", 10, 0) end
+        if i == 1 then c:SetPoint("TOPLEFT", 16, -133) else c:SetPoint("TOPLEFT", P.cards[i - 1], "TOPRIGHT", 10, 0) end
         P.cards[i] = c
     end
     P.cards[2].bar = K.Bar(P.cards[2], 242, 6); P.cards[2].bar:SetPoint("TOPLEFT", 10, -46); P.cards[2].bar.text:Hide()
 
     P.fohHead = K.Text(P, "GameFontNormal", CYAN .. "Field of Honor|r  " .. K.GREY .. "weekly, Wizzik Dustfizz in Gadgetzan (level 60)|r")
-    P.fohHead:SetPoint("TOPLEFT", 16, -188)
+    P.fohHead:SetPoint("TOPLEFT", 16, -219)
     P.weeks = {}
     for i = 1, 8 do
         local w = CreateFrame("Frame", nil, P)
         w:SetSize(84, 40)
-        if i == 1 then w:SetPoint("TOPLEFT", 16, -206) else w:SetPoint("TOPLEFT", P.weeks[i - 1], "TOPRIGHT", 6, 0) end
+        if i == 1 then w:SetPoint("TOPLEFT", 16, -237) else w:SetPoint("TOPLEFT", P.weeks[i - 1], "TOPRIGHT", 6, 0) end
         w.bg = w:CreateTexture(nil, "BACKGROUND"); w.bg:SetAllPoints()
         w.a = K.Text(w, "GameFontHighlightSmall"); w.a:SetPoint("TOP", 0, -6)
         w.b = K.Text(w, "GameFontHighlightSmall"); w.b:SetPoint("BOTTOM", 0, 6)
@@ -80,27 +104,27 @@ local function PlanBuild(host)
         P.weeks[i] = w
     end
 
-    P.repHead = K.Text(P, "GameFontNormal", CYAN .. "Reputations|r"); P.repHead:SetPoint("TOPLEFT", 16, -258)
+    P.repHead = K.Text(P, "GameFontNormal", CYAN .. "Reputations|r"); P.repHead:SetPoint("TOPLEFT", 16, -289)
     P.reps = {}
     for i = 1, 4 do
         local r = CreateFrame("Frame", nil, P)
         r:SetSize(360, 18)
-        r:SetPoint("TOPLEFT", 16, -276 - (i - 1) * 20)
+        r:SetPoint("TOPLEFT", 16, -307 - (i - 1) * 20)
         r.a = K.Text(r, "GameFontHighlightSmall"); r.a:SetPoint("LEFT"); r.a:SetWidth(200); r.a:SetJustifyH("LEFT"); r.a:SetWordWrap(false)
         r.bar = K.Bar(r, 150, 12); r.bar:SetPoint("LEFT", 205, 0); r.bar.text:SetFontObject("GameFontHighlightSmall")
         P.reps[i] = r
     end
 
-    P.recentHead = K.Text(P, "GameFontNormal", CYAN .. "Recently|r"); P.recentHead:SetPoint("TOPLEFT", 400, -258)
+    P.recentHead = K.Text(P, "GameFontNormal", CYAN .. "Recently|r"); P.recentHead:SetPoint("TOPLEFT", 400, -289)
     P.recent = {}
     for i = 1, 4 do
-        local t = K.Text(P, "GameFontHighlightSmall"); t:SetPoint("TOPLEFT", 400, -278 - (i - 1) * 20); t:SetPoint("RIGHT", -16, 0)
+        local t = K.Text(P, "GameFontHighlightSmall"); t:SetPoint("TOPLEFT", 400, -309 - (i - 1) * 20); t:SetPoint("RIGHT", -16, 0)
         t:SetJustifyH("LEFT"); t:SetWordWrap(false)
         P.recent[i] = t
     end
 
     P.nextBox = CreateFrame("Frame", nil, P)
-    P.nextBox:SetPoint("TOPLEFT", 16, -364); P.nextBox:SetPoint("RIGHT", -16, 0); P.nextBox:SetHeight(34)
+    P.nextBox:SetPoint("TOPLEFT", 16, -395); P.nextBox:SetPoint("RIGHT", -16, 0); P.nextBox:SetHeight(34)
     K.Box(P.nextBox, { K.A[1], K.A[2], K.A[3], 0.10 }, { K.A[1], K.A[2], K.A[3], 0.45 })
     P.next = K.Text(P.nextBox, "GameFontHighlight"); P.next:SetPoint("LEFT", 10, 0); P.next:SetPoint("RIGHT", -10, 0); P.next:SetJustifyH("LEFT")
 
@@ -131,6 +155,17 @@ local function PlanBuild(host)
         P.barLabel:SetText(("This week: %s%s|r of %s Rank Points %s(this week's cap, rank %s)|r"):format(GOLD, N(r.rp), N(r.cap or 0), K.GREY, tostring(r.weekRank or "?")))
         P.bar:Fill(r.rp, r.cap or r.rp)
         P.bar.text:SetText(("%s / %s"):format(N(r.rp), N(r.cap or 0)))
+        -- the next rank's spot on the bar: a line up into it, its points and name under it (the user 12-01: "a line
+        -- pointing up at the points mark ... with a number and the next rank name"; the cap number alone read as
+        -- the next rank). Past this week's cap: pinned to the bar's end, "after the reset".
+        if r.nextAt and (r.cap or 0) > 0 then
+            P.markAt = math.min(1, r.nextAt / r.cap)
+            P.markText:SetText(("%s%s|r  %s%s|r%s"):format(GOLD, N(r.nextAt), "|cffffffff", r.nextName,
+                r.nextAt > r.cap and (K.GREY .. " (after the reset)|r") or ""))
+        else
+            P.markAt = nil
+        end
+        P.placeMark()
         local bits = {}
         if r.nextAt then bits[#bits + 1] = ("Next rank: %s at %s (%s to go)"):format(r.nextName, N(r.nextAt), N(math.max(0, r.nextAt - r.rp))) end
         local rl, rw = H.NextReward(r.rank)
