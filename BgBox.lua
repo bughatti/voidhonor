@@ -438,8 +438,115 @@ local function ApplyKeys()   -- out of combat only (Setup / bind mode)
 end
 
 -- score + base colors: plain text and textures, any time (also in combat)
+----------------------------------------------------------------------
+-- Alterac Valley turn-ins (the user, 2026-11-30: "for av you can collect things and turn them in ... can we add that to
+-- the box in bg"). AV is the only battleground with things to collect in the match on WoW Forever: Arathi Basin's and
+-- Warsong Gulch's old item turn-ins are "maybe gone" in QuestData, Darkspear Islands takes its marks. Each item -> the
+-- quest it's handed in for (NorgannonDB objectives); the quest's side, turn-in NPC and "maybe gone" come from
+-- QuestData (ns.PVP_QUESTS). A line above the box (nothing secure hangs off it): what you carry, and who takes it.
+----------------------------------------------------------------------
+local AV_TURNIN = {   -- { itemID, label, quest ids }: the quest row's own side decides who sees it
+    { 17422, "Armor Scraps", { 6741, 6781 } },
+    { 17306, "Soldier's Blood", { 7385 } },
+    { 17423, "Storm Crystals", { 7386 } },
+    { 17326, "Soldier's Flesh", { 6825 } }, { 17327, "Lieutenant's Flesh", { 6826 } }, { 17328, "Commander's Flesh", { 6827 } },
+    { 17502, "Soldier's Medals", { 6942 } }, { 17503, "Lieutenant's Medals", { 6941 } }, { 17504, "Commander's Medals", { 6943 } },
+    { 17642, "Alterac Ram Hides", { 7002 } },
+    { 17643, "Frostwolf Hides", { 7026 } },
+    { 18148, "Skull of Korrak", { 7381, 7382 } },
+}
+local questRow   -- [questID] = QuestData row, built on first use
+local function RowOf(qid)
+    if not questRow then
+        questRow = {}
+        for _, q in ipairs(ns.PVP_QUESTS or {}) do
+            for _, id in ipairs(q.ids or {}) do questRow[id] = q end
+        end
+    end
+    return questRow[qid]
+end
+-- what you carry for your side: { { n, label, npc } }, biggest pile first
+function H.AvTurnIns()
+    local side = Side() == "Horde" and "H" or "A"
+    local out = {}
+    for _, t in ipairs(AV_TURNIN) do
+        local row
+        for _, qid in ipairs(t[3]) do
+            local q = RowOf(qid)
+            if q and q[3] == side and not q.maybeGone then row = q break end
+        end
+        local n = row and C_Item and C_Item.GetItemCount and C_Item.GetItemCount(t[1]) or 0
+        if n > 0 then out[#out + 1] = { n = n, label = t[2], npc = row.turnin ~= "" and row.turnin or row.giver, row = row } end
+    end
+    table.sort(out, function(a, b) return a.n > b.n end)
+    return out
+end
+local turnBar
+-- click a pile: the way to the one who takes it (H.QuestGo: VoidGPS's pin and arrow), and the spot in chat too, since a
+-- map pin may not be allowed inside a battleground (not measured yet). The user, 2026-11-30: "can we add clicking on the
+-- turn in to route to that turn in person".
+local function GoTurnIn(t)
+    local q = t.row
+    if not q then return end
+    local m, x, y = q.tm or q.m, q.tx or q.x, q.ty or q.y
+    if H.QuestGo then pcall(H.QuestGo, { q = q, state = "log" }) end
+    if x and y then
+        local zone = m and C_Map and C_Map.GetMapInfo and (C_Map.GetMapInfo(m) or {}).name or ""
+        print(("|cff00c7ffVoidHonor|r: %s takes your %s: %.1f, %.1f%s"):format(t.npc or "?", t.label,
+            x * 100, y * 100, zone ~= "" and (" (" .. zone .. ")") or ""))
+    end
+end
+local function TurnRow(i)
+    local r = turnBar.rows[i]
+    if r then return r end
+    r = CreateFrame("Button", nil, turnBar)
+    r:SetHeight(14)
+    r.fs = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    r.fs:SetPoint("LEFT", 8, 0); r.fs:SetPoint("RIGHT", -8, 0); r.fs:SetJustifyH("LEFT"); r.fs:SetWordWrap(false)
+    local hl = r:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
+    r:SetScript("OnClick", function(self) if self.t then GoTurnIn(self.t) end end)
+    r:SetScript("OnEnter", function(self)
+        if not self.t then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(("%d %s"):format(self.t.n, self.t.label), 1, 1, 1)
+        GameTooltip:AddLine("Click: the way to " .. (self.t.npc or "?"), 0.8, 0.8, 0.8)
+        GameTooltip:Show()
+    end)
+    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    turnBar.rows[i] = r
+    return r
+end
+local function UpdateTurnIns()
+    if not box then return end
+    local list = (current and current.key == "AV") and H.AvTurnIns() or {}
+    if #list == 0 then if turnBar then turnBar:Hide() end return end
+    if not turnBar then
+        -- anchored by its bottom to the box's top: it grows upward and moves nothing else (nothing secure hangs off it)
+        turnBar = CreateFrame("Frame", nil, box)
+        turnBar:SetPoint("BOTTOMLEFT", box, "TOPLEFT", 0, 2); turnBar:SetPoint("BOTTOMRIGHT", box, "TOPRIGHT", 0, 2)
+        flat(turnBar, 0.04, 0.04, 0.07, 0.85)
+        turnBar.rows = {}
+    end
+    -- one row per pile, the first one titled; each row a button (click: the way there)
+    local texts = {}
+    for i, t in ipairs(list) do
+        local r = TurnRow(i)
+        r:ClearAllPoints()
+        r:SetPoint("TOPLEFT", turnBar, "TOPLEFT", 0, -2 - (i - 1) * 14); r:SetPoint("TOPRIGHT", turnBar, "TOPRIGHT", 0, -2 - (i - 1) * 14)
+        local s = ("%s|cffffd27a%d|r %s |cff8c8c9e(%s)|r"):format(i == 1 and "|cff00c7ffTurn in:|r " or "", t.n, t.label, t.npc or "?")
+        r.fs:SetText(s); r.t = t; r:Show()
+        texts[#texts + 1] = s
+    end
+    for i = #list + 1, #turnBar.rows do turnBar.rows[i]:Hide(); turnBar.rows[i].t = nil end
+    turnBar:SetHeight(#list * 14 + 4)
+    turnBar.text = table.concat(texts, "  ")   -- the test reads it
+    turnBar:Show()
+end
+H.BgTurnBar = function() return turnBar end
+
 local function Refresh()
     if not (box and box:IsShown() and current) then return end
+    UpdateTurnIns()
     local pts = PointsNow()
     local mine = Side() == "Horde" and "H" or "A"
     local held = 0
@@ -710,7 +817,7 @@ function H.VoiceLink() return DB().voice end
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_ENABLED", "AREA_POIS_UPDATED",
     "UPDATE_UI_WIDGET", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED", "UNIT_AURA", "PLAYER_REGEN_DISABLED",
-    "START_TIMER", "STOP_TIMER_OF_TYPE" }) do
+    "START_TIMER", "STOP_TIMER_OF_TYPE", "BAG_UPDATE_DELAYED" }) do   -- bags: the AV turn-in line
     pcall(ev.RegisterEvent, ev, e)
 end
 local lastRefresh = 0
@@ -732,6 +839,7 @@ ev:SetScript("OnEvent", function(_, e, unit, left)
         end
         return
     end
+    if e == "BAG_UPDATE_DELAYED" then if current and current.key == "AV" then UpdateTurnIns() end return end
     if e == "PLAYER_REGEN_DISABLED" then if cap then cap:Hide() end return end
     if e == "PLAYER_REGEN_ENABLED" then if pending then Apply() end return end
     if e == "UNIT_AURA" then

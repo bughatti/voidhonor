@@ -1,5 +1,9 @@
 # VoidHonor Changelog
 
+## 0.3.8 — 2026-11-30
+
+- **Alterac Valley turn-ins on the battleground box:** a line above the box shows what you're carrying to hand in for your side (Armor Scraps, Soldier's Blood or Storm Crystals, the officers' Flesh or Medals, Ram or Frostwolf Hides, the Skull of Korrak) and who takes it ("12 Armor Scraps (Smith Regzar)"), biggest pile first. **Click a line for the way to that person** (their spot also goes to chat). It updates as you loot and goes away when you have nothing to turn in. Alterac Valley is the only battleground with things to collect during a match on WoW Forever.
+
 ## 0.3.7 — 2026-11-30
 
 - **Honor shop: set bonuses count** (with VoidGear 1.3.8): an upgrade's tooltip says what it does to your sets ("Champion's Vestments 1->2: +40 Attack Power"), and its score includes it.
