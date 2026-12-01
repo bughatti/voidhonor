@@ -1,5 +1,9 @@
 # VoidHonor Changelog
 
+## 0.3.7 — 2026-11-30
+
+- **Honor shop: set bonuses count** (with VoidGear 1.3.8): an upgrade's tooltip says what it does to your sets ("Champion's Vestments 1->2: +40 Attack Power"), and its score includes it.
+
 ## 0.3.6 — 2026-11-30
 
 - **Honor shop: Upgrades for you, on top** (with VoidGear): every item that beats what you wear, with how much better it is ("+23%"), its slot, and what still stands in the way: can buy now, how much more Honor or gold, or the reputation, level or rank it needs. The ones you can get soonest come first. Before, a Revered dagger that was an upgrade sat somewhere among dozens of potions, tabards and staves.

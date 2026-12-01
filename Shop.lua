@@ -263,7 +263,7 @@ function H.Shop()
                     -- does it beat what you wear? (VoidGear's own scoring, when it's loaded)
                     if not e.owned and VG and VG.Gain then
                         local ok, g = pcall(VG.Gain, VG, it.id)
-                        if ok and g then e.gain, e.pct, e.upSlot = g.gain, g.pct, g.slotName end
+                        if ok and g then e.gain, e.pct, e.upSlot, e.setNote = g.gain, g.pct, g.slotName, g.setNote end
                     end
                     -- something you already have isn't a thing to buy or save for (seen 2026-11-28: the owned Greater
                     -- Insignia sat under Save up, "3,384 more Honor"): its own group at the bottom

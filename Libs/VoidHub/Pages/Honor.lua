@@ -427,7 +427,8 @@ local function ShopBuild(host)
                     st = Cost(H, e) .. "  |cffff9944" .. table.concat(need, ", ") .. "|r"
                 end
                 out[#out + 1] = { t = e.upSlot or e.slot, a = ItemName(e), b = st .. K.GREY .. "  \194\183 " .. e.vendor .. "|r", itemID = e.id,
-                    tip = e.vendor .. (e.where and e.where ~= "" and (", " .. e.where) or "") }
+                    tip = e.vendor .. (e.where and e.where ~= "" and (", " .. e.where) or "")
+                        .. (e.setNote and ("\nSet bonus: " .. e.setNote) or "") }
             end
         end
         if #s.now > 0 then
