@@ -31,15 +31,32 @@ local W, ROW = 400, 20   -- 330 was too narrow: the score ran under Shout plan (
 -- Call groups (the user, 2026-11-28, Warsong Gulch: "how can we make gulch plan box better" -> "do all of them"):
 -- each group starts its own row and has its own color, so the right call is found by color mid-fight.
 --   e = their flag carrier (red), d = our flag room / defense (blue), t = team (green). No group = the plain look.
-local GROUP_BG = { e = { 0.30, 0.07, 0.07 }, d = { 0.07, 0.13, 0.30 }, t = { 0.07, 0.22, 0.09 } }
-local GROUP_NAME = { e = "their flag carrier", d = "our flag room", t = "team" }
+local GROUP_BG = { e = { 0.30, 0.07, 0.07 }, d = { 0.07, 0.13, 0.30 }, t = { 0.07, 0.22, 0.09 }, p = { 0.20, 0.10, 0.28 } }
+local GROUP_NAME = { e = "their flag carrier", d = "our flag room", t = "team", p = "pings" }
+-- Pings (the user, 2026-12-01: "if im hovering and i select a person far away i can hit a button ... i am seeing these
+-- guys do it quick"). Blizzard's /ping takes [@mouseover] (SlashCommandsOverrides.lua, C_Ping.SendMacroPing): with a
+-- KEY set on the call it pings the person under your mouse; clicking the button (no unit under the mouse then) pings
+-- your target. The game refuses it itself when the leader turned pings off ("disabled by leader").
+-- All six unit pings, by the numbers /ping takes in every language (1 attack, 2 warning, 3 on my way, 4 assist,
+-- 5 not a threat, 6 threat: SlashCommandsOverrides.lua pingNameToTypeTable).
+local function Ping(label, n, what)
+    return { label, nil, "p", macro = ("/ping [@mouseover,exists][@target,exists] %d"):format(n),
+        say = ("ping %s (mouseover, else target)"):format(what) }
+end
+local PING_CALLS = { Ping("Attack", 1, "Attack"), Ping("Warning", 2, "Warning"), Ping("On my way", 3, "On my way"),
+    Ping("Assist", 4, "Assist"), Ping("Threat", 6, "Threat"), Ping("Not threat", 5, "Not a threat") }
 -- With lead or assist, "Kill EFC" also puts a skull on your target (raid marks need lead or assist).
 local SKULL_KILL = { "Skull EFC", "/tm [harm,nodead] 8\n/i Kill EFC, it has the skull!" }
 
 ----------------------------------------------------------------------
 -- the maps: battleground by instance id or name; bases = { map point name, short label for buttons and chat }
 ----------------------------------------------------------------------
-local BASE_CALLS = { { "Inc", "Inc %s" }, { "Inc 3+", "Inc %s 3+" }, { "Help", "Need help %s" }, { "Safe", "%s safe" } }
+-- "Go" (the user, 2026-12-01: "buttons next to each for go, like to be able to tell me to go to st or lm")
+local BASE_CALLS = { { "Inc", "Inc %s" }, { "Inc 3+", "Inc %s 3+" }, { "Help", "Need help %s" }, { "Safe", "%s safe" },
+    { "Go", "Go %s" }, { "At", "Enemies at %s" } }
+-- the At call carries the enemies-near-you count ("At 3" -> "/i 3 at Farm"); Inc / Inc 3+ stay fixed (the user,
+-- 2026-12-01: "lets just go back to the normal inc, 3+ inc", the hover-sweep count on Inc was too fiddly mid-fight)
+local COUNT_CALLS = { At = { "At %d", "%d at %s" } }
 
 local MAPS = {
     {
@@ -330,8 +347,8 @@ local function Build()
         r.name = calls:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         r.name:SetPoint("LEFT", r.dot, "RIGHT", 5, 0); r.name:SetWidth(56); r.name:SetJustifyH("LEFT")
         for j = 1, #BASE_CALLS do
-            local b = SecureButton(calls, 56)
-            b:SetPoint("TOPLEFT", 80 + (j - 1) * 61, -2 - (i - 1) * ROW)
+            local b = SecureButton(calls, 48)   -- 6 calls: 48 wide, 52 apart (5 were 56 / 61)
+            b:SetPoint("TOPLEFT", 80 + (j - 1) * 52, -2 - (i - 1) * ROW)
             r.btn[j] = b
         end
         baseRows[i] = r
@@ -344,7 +361,7 @@ local function Build()
         calls.status[i] = fs
     end
     -- map-wide calls, 5 a row
-    for i = 1, 20 do
+    for i = 1, 28 do   -- 20 + the ping row (2026-12-01)
         callBtns[i] = SecureButton(calls, 61)
     end
 
@@ -544,9 +561,305 @@ local function UpdateTurnIns()
 end
 H.BgTurnBar = function() return turnBar end
 
+----------------------------------------------------------------------
+-- Win predictor (the user, 2026-12-01: "Alliance is 1600 of 2000, we're 1240 of 2000, they have 3, we have 2. What
+-- would we need to take to still win the game?"). A line above the box: who reaches the max first if nothing changes,
+-- and the smallest change that flips it (take a free base, take 1 / 2 of theirs) or what you can afford to lose.
+-- Resources per base count are LEARNED from the score bar (every tick while that side's base count held steady), per
+-- map, saved in VoidHonorDB.bgRates; until a count has 3 ticks the Classic Arathi Basin numbers stand in ("guide":
+-- 10 every 12 / 9 / 6 / 3 s for 1-4 bases; nobody has measured them on Forever). Every base pays the same in that
+-- model, so the line names whose bases, not a "best" one. A contested base pays nobody for its 60 s.
+----------------------------------------------------------------------
+local GUIDE_RATES = { AB = { 10 / 12, 10 / 9, 10 / 6, 10 / 3 } }
+local CONTEST = 60
+local adviceBar
+local function Rates() local d = DB(); d.rates = d.rates or {}; return d.rates end
+local function RateFor(key, c)
+    if c <= 0 then return 0, true end
+    local L = Rates()[key] and Rates()[key][c]
+    if L and L.n >= 3 and L.secs > 0 then return L.pts / L.secs, true end
+    local g = GUIDE_RATES[key] and GUIDE_RATES[key][c]
+    if g then return g, false end
+    return nil
+end
+H.BgRateFor = RateFor
+
+-- the score bar: Alliance (left), Horde (right), the max
+local function ScoreNow()
+    local okS, set = pcall(C_UIWidgetManager.GetTopCenterWidgetSetID)
+    if not (okS and set) then return nil end
+    local okW, ws = pcall(C_UIWidgetManager.GetAllWidgetsBySetID, set)
+    for _, w in ipairs(okW and type(ws) == "table" and ws or {}) do
+        local okX, vi = pcall(C_UIWidgetManager.GetDoubleStatusBarWidgetVisualizationInfo, w.widgetID)
+        if okX and type(vi) == "table" and vi.leftBarMax and not (issecretvalue and (issecretvalue(vi.leftBarValue)
+            or issecretvalue(vi.rightBarValue) or issecretvalue(vi.leftBarMax))) then
+            return { A = vi.leftBarValue or 0, H = vi.rightBarValue or 0, max = vi.leftBarMax }
+        end
+    end
+end
+
+-- bases each side holds now, and the names
+local function Holdings(pts)
+    local own = { H = {}, A = {}, free = {} }
+    for _, b in ipairs(current and current.bases or {}) do
+        local o = pts[b[1]] or "N"
+        if o == "H" or o == "A" then own[o][#own[o] + 1] = b[2] else own.free[#own.free + 1] = b[2] end
+    end
+    return own
+end
+
+-- learning: each side's last tick (time, value) and when its base count last changed
+local learn = { H = {}, A = {} }
+local function LearnTick()
+    if not (current and current.key and #current.bases > 0) then return end
+    local s = ScoreNow()
+    if not s then return end
+    local now = GetTime()
+    local own
+    for _, side in ipairs({ "A", "H" }) do
+        local L, v = learn[side], s[side]
+        if L.v and v > L.v then
+            own = own or Holdings(PointsNow())
+            local c = #own[side]
+            if L.at and L.c == c and (L.changed or 0) <= L.at then
+                local secs, pts = now - L.at, v - L.v
+                -- a plain tick only (no flag capture / bonus jump): 0.5-30 s apart, at most 40 points
+                if secs >= 0.5 and secs <= 30 and pts <= 40 then
+                    local R = Rates()
+                    R[current.key] = R[current.key] or {}
+                    local e = R[current.key][c] or { n = 0, secs = 0, pts = 0 }
+                    e.n, e.secs, e.pts = e.n + 1, e.secs + secs, e.pts + pts
+                    R[current.key][c] = e
+                end
+            end
+            if L.c ~= c then L.changed = now end
+            L.at, L.c = now, c
+        end
+        L.v = v
+    end
+end
+local function LearnBases()   -- a base changed hands: the next interval for that side doesn't count
+    if not (current and #current.bases > 0) then return end
+    local own = Holdings(PointsNow())
+    for _, side in ipairs({ "A", "H" }) do
+        local c = #own[side]
+        if learn[side].c and learn[side].c ~= c then learn[side].changed = GetTime() end
+    end
+end
+local function LearnReset() learn = { H = {}, A = {} } end
+
+-- seconds to the max, and the score at time T, for a side whose rate is r1 for `delay` s and r2 after
+local function Finish(s, r1, r2, delay, max)
+    local s1 = s + r1 * delay
+    if s1 >= max then return (r1 > 0) and (max - s) / r1 or math.huge end
+    if r2 <= 0 then return math.huge end
+    return delay + (max - s1) / r2
+end
+local function ScoreAt(s, r1, r2, delay, T, max)
+    local v = (T <= delay) and (s + r1 * T) or (s + r1 * delay + r2 * (T - delay))
+    return math.min(max, v)
+end
+-- me / them: score, bases now; after `delay` s the counts become m2 / t2 (m1 / t1 until then)
+-- YOUR rate for c bases when c has none yet (5 bases in Arathi Basin): more bases never score slower, so the highest
+-- smaller count's rate is a floor, and a win worked out with it is a sure win. Never for THEIR side: a floor there
+-- would flatter you, so an unknown rate of theirs stays unknown.
+local function RateFloor(key, c)
+    local r, ok = RateFor(key, c)
+    if r then return r, ok end
+    for k = c - 1, 1, -1 do
+        r = RateFor(key, k)
+        if r then return r, false end
+    end
+    return nil
+end
+-- nil = a rate isn't known; win / tie / lose otherwise (a tie is NOT a win: same finish, no winner on points)
+local function Project(key, ms, ts, m1, t1, m2, t2, delay, max)
+    local a1, ok1 = RateFloor(key, m1); local b1, ok2 = RateFor(key, t1)
+    local a2, ok3 = RateFloor(key, m2); local b2, ok4 = RateFor(key, t2)
+    if not (a1 and b1 and a2 and b2) then return nil end
+    local tm, tt = Finish(ms, a1, a2, delay, max), Finish(ts, b1, b2, delay, max)
+    if tm == math.huge and tt == math.huge then return nil end
+    local measured = ok1 and ok2 and ok3 and ok4
+    if tm < tt then return { win = true, t = tm, other = ScoreAt(ts, b1, b2, delay, tm, max), measured = measured } end
+    if tm == tt then return { tie = true, t = tm, other = max, measured = measured } end
+    return { win = false, t = tt, other = ScoreAt(ms, a1, a2, delay, tt, max), measured = measured }
+end
+local function MMSS(t) t = math.max(0, math.floor(t + 0.5)); return ("%d:%02d"):format(math.floor(t / 60), t % 60) end
+local function Names(list) return #list > 0 and table.concat(list, ", ") or "?" end
+
+-- the advice: two short lines (nil = nothing to say)
+function H.BgAdvice()
+    if not (current and current.key and #current.bases > 0) then return nil end
+    local s = ScoreNow()
+    if not s or (s.A == 0 and s.H == 0) then return nil end
+    local own = Holdings(PointsNow())
+    local me = Side() == "Horde" and "H" or "A"
+    local them = me == "H" and "A" or "H"
+    local ms, ts, m, t, free = s[me], s[them], #own[me], #own[them], #own.free
+    local now = Project(current.key, ms, ts, m, t, m, t, 0, s.max)
+    if not now then return nil end
+    local guide = not now.measured
+    local l1
+    if now.win then
+        l1 = ("|cff55ff55Winning|r: you reach %d in %s, they'd have %d"):format(s.max, MMSS(now.t), math.floor(now.other))
+    elseif now.tie then
+        l1 = ("|cffffd100Even|r: both sides reach %d in %s"):format(s.max, MMSS(now.t))
+    else
+        l1 = ("|cffff6655Losing|r: they reach %d in %s, you'd have %d"):format(s.max, MMSS(now.t), math.floor(now.other))
+    end
+    local l2
+    if now.win then
+        -- what you can afford: lose 1 / 2 of yours (contested 60 s, then theirs)
+        local can = 0
+        for k = 1, math.min(2, m) do
+            local p = Project(current.key, ms, ts, m - k, t, m - k, t + k, CONTEST, s.max)
+            if p and p.win then can = k else break end
+        end
+        if can == 0 then
+            l2 = ("Hold all %d (%s): losing any one loses the game"):format(m, Names(own[me]))
+        else
+            l2 = ("You can lose %d of %s and still win"):format(can, Names(own[me]))
+        end
+    else
+        -- the smallest change that wins: a free base, 1 of theirs, then 2
+        local tries = {}
+        if free >= 1 then tries[#tries + 1] = { "take a free base (" .. Names(own.free) .. ")", m, t, m + 1, t } end
+        if t >= 1 then tries[#tries + 1] = { "take 1 of theirs (" .. Names(own[them]) .. ")", m, t - 1, m + 1, t - 1 } end
+        if free >= 1 and t >= 1 then tries[#tries + 1] = { "take a free base and 1 of theirs", m, t - 1, m + 2, t - 1 } end
+        if t >= 2 then tries[#tries + 1] = { "take 2 of theirs (" .. Names(own[them]) .. ")", m, t - 2, m + 2, t - 2 } end
+        local unknown = false
+        for _, tr in ipairs(tries) do
+            local p = Project(current.key, ms, ts, tr[2], tr[3], tr[4], tr[5], CONTEST, s.max)
+            if p and p.win then
+                l2 = ("To win: %s, then hold: you'd win by ~%d"):format(tr[1], math.floor(s.max - p.other))
+                guide = guide or not p.measured
+                break
+            end
+            if not p then unknown = true end
+        end
+        -- only say "not enough" when every try was worked out; an unmeasured rate makes it "can't tell yet"
+        l2 = l2 or (unknown and "Not measured enough yet to say which bases win" or "Taking 2 bases now isn't enough to win on points")
+    end
+    if guide then l2 = l2 .. "  |cff8c8c9e(guide rates, still measuring)|r" end
+    return l1, l2
+end
+
+----------------------------------------------------------------------
+-- Enemies near you (the user, 2026-12-01: "just need to be able to say 3 enemies at farm"). Measured in Arathi Basin
+-- with VoidDev's PlateProbe: enemy nameplates (45 yd) say enemy + player (class hidden). The At call sends that count
+-- ("3 at Farm"). A mouse-hover sweep count was tried and dropped the same day (the user: "with bgs being so quick
+-- oriented i can see it being an issue for new addon users": one wide sweep could send 8 for a group of 2).
+----------------------------------------------------------------------
+-- your raid by name (the user, 2026-12-01: "we know who is in the raid, so if its not in the raid, we know its an
+-- enemy"): the fallback if the game ever hides UnitIsEnemy (readable in every read measured so far)
+local roster = {}
+local function ReadRoster()
+    wipe(roster)
+    local me = UnitName("player")
+    if type(me) == "string" then roster[me] = true end
+    local n = (GetNumGroupMembers and GetNumGroupMembers()) or 0
+    for i = 1, n do
+        local ok, name = pcall(GetRaidRosterInfo, i)
+        if ok and type(name) == "string" and not (issecretvalue and issecretvalue(name)) then
+            roster[name] = true
+            local short = name:match("^([^-]+)")
+            if short then roster[short] = true end
+        end
+    end
+end
+H.BgReadRoster = ReadRoster
+-- enemy player? the game's answer when it gives one, else "a player not in my raid"
+local function IsEnemyPlayer(unit, name)
+    local isS = issecretvalue
+    local okP, pl = pcall(UnitIsPlayer, unit)
+    if not okP or (isS and isS(pl)) or not pl then return false end
+    local okE, en = pcall(UnitIsEnemy, "player", unit)
+    if okE and not (isS and isS(en)) then return en and true or false end
+    if type(name) ~= "string" then return false end
+    if not next(roster) then ReadRoster() end
+    return not (roster[name] or roster[name:match("^([^-]+)") or name])
+end
+H.BgIsEnemyPlayer = IsEnemyPlayer
+-- enemy players with a nameplate around you now
+local function NearCount()
+    local near = 0
+    local okG, plates = pcall(C_NamePlate.GetNamePlates)
+    for _, plate in ipairs(okG and type(plates) == "table" and plates or {}) do
+        local u = plate.namePlateUnitToken or (plate.UnitFrame and plate.UnitFrame.unit)
+        if u then
+            local okN, nm = pcall(UnitName, u)
+            if IsEnemyPlayer(u, okN and type(nm) == "string" and not (issecretvalue and issecretvalue(nm)) and nm or nil) then near = near + 1 end
+        end
+    end
+    return near
+end
+H.BgNearCount = NearCount
+
+local function UpdateAdvice()
+    if not box then return end
+    local l1, l2
+    if current and current.key ~= "AV" and not MatchOver() then l1, l2 = H.BgAdvice() end
+    -- the near-you line: any battleground but AV (its turn-in line uses this spot), also before the score moves
+    local l3
+    if current and current.key ~= "AV" and not MatchOver() then
+        local near = NearCount()
+        l3 = ("Near you: |cff%s%d|r %s  |cff8c8c9e(At sends it)|r"):format(near >= 3 and "ff6655" or "ffffff", near, near == 1 and "enemy" or "enemies")
+    end
+    if not l1 and l3 then l1, l2, l3 = l3, nil, nil end
+    if not l1 then if adviceBar then adviceBar:Hide() end return end
+    if not adviceBar then
+        -- above the box like the AV turn-in line (AV never shows this one): grows upward, moves nothing secure
+        adviceBar = CreateFrame("Frame", nil, box)
+        adviceBar:SetPoint("BOTTOMLEFT", box, "TOPLEFT", 0, 2); adviceBar:SetPoint("BOTTOMRIGHT", box, "TOPRIGHT", 0, 2)
+        flat(adviceBar, 0.04, 0.04, 0.07, 0.85)
+        adviceBar.l1 = adviceBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        adviceBar.l1:SetPoint("TOPLEFT", 8, -3); adviceBar.l1:SetPoint("TOPRIGHT", -8, -3); adviceBar.l1:SetJustifyH("LEFT")
+        adviceBar.l2 = adviceBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        adviceBar.l2:SetPoint("TOPLEFT", adviceBar.l1, "BOTTOMLEFT", 0, -2); adviceBar.l2:SetPoint("RIGHT", -8, 0)
+        adviceBar.l2:SetJustifyH("LEFT")
+        adviceBar.l3 = adviceBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        adviceBar.l3:SetPoint("TOPLEFT", adviceBar.l2, "BOTTOMLEFT", 0, -2); adviceBar.l3:SetPoint("RIGHT", -8, 0)
+        adviceBar.l3:SetJustifyH("LEFT")
+    end
+    adviceBar.l1:SetText(l1); adviceBar.l2:SetText(l2 or ""); adviceBar.l3:SetText(l3 or "")
+    adviceBar:SetHeight(l3 and 48 or (l2 and 34 or 20))
+    adviceBar.text = l1 .. " | " .. (l2 or "") .. " | " .. (l3 or "")   -- the test reads it
+    adviceBar:Show()
+end
+H.BgAdviceBar = function() return adviceBar end
+
+-- the near-you count into every base row's At button ("At 3" -> "/i 3 at Farm"): out of combat only (the game blocks
+-- changing a secure button in a fight, so in combat At keeps the count it had), and only when it changed
+local function UpdateCountButtons()
+    if InCombatLockdown() or not current then return end
+    local near = NearCount()
+    for i, r in ipairs(baseRows) do
+        local b = current.bases[i]
+        if b then
+            for j, spec in ipairs(BASE_CALLS) do
+                local cc = COUNT_CALLS[spec[1]]
+                local btn = r.btn[j]
+                if cc and btn then
+                    local label, say
+                    if near > 0 then label, say = cc[1]:format(near), cc[2]:format(near, b[2])
+                    else label, say = spec[1], spec[2]:format(b[2]) end
+                    if btn.say ~= say then
+                        btn.fs:SetText(label)
+                        btn:SetAttribute("macrotext", "/i " .. say)
+                        btn.say = say
+                    end
+                end
+            end
+        end
+    end
+end
+H.BgUpdateCountButtons = UpdateCountButtons
+
 local function Refresh()
     if not (box and box:IsShown() and current) then return end
     UpdateTurnIns()
+    UpdateAdvice()
+    UpdateCountButtons()
     local pts = PointsNow()
     local mine = Side() == "Horde" and "H" or "A"
     local held = 0
@@ -669,6 +982,7 @@ local function Setup(m)
     local list = {}
     for _, c in ipairs(m.callsBy and m.callsBy[side] or {}) do list[#list + 1] = c end
     for _, c in ipairs(m.calls or {}) do list[#list + 1] = c end
+    if #m.bases > 0 or #list > 0 then for _, c in ipairs(PING_CALLS) do list[#list + 1] = c end end
     -- 5 a row; a new group (their FC / our flag room / team) starts a new row in its own color
     local col, row, prevG = 0, 0, nil
     for i, b in ipairs(callBtns) do
@@ -680,7 +994,8 @@ local function Setup(m)
             prevG = g
             b:SetPoint("TOPLEFT", 8 + col * 63, -4 - (rows * ROW) - row * ROW)
             col = col + 1
-            local label, macro, say = c[1], "/i " .. c[2], c[2]
+            local label, macro, say
+            if c.macro then label, macro, say = c[1], c.macro, c.say else label, macro, say = c[1], "/i " .. c[2], c[2] end
             if c.lead and lead then label, macro, say = c.lead[1], c.lead[2], "skull on your target + " .. c[2] end
             b.fs:SetText(label)
             b:SetAttribute("macrotext", macro)
@@ -817,14 +1132,15 @@ function H.VoiceLink() return DB().voice end
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_ENABLED", "AREA_POIS_UPDATED",
     "UPDATE_UI_WIDGET", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED", "UNIT_AURA", "PLAYER_REGEN_DISABLED",
-    "START_TIMER", "STOP_TIMER_OF_TYPE", "BAG_UPDATE_DELAYED" }) do   -- bags: the AV turn-in line
+    "START_TIMER", "STOP_TIMER_OF_TYPE", "BAG_UPDATE_DELAYED",   -- bags: the AV turn-in line
+    "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED" }) do   -- the near-you count
     pcall(ev.RegisterEvent, ev, e)
 end
 local lastRefresh = 0
 local PVP_BEGIN = (Enum and Enum.StartTimerType and Enum.StartTimerType.PvPBeginTimer) or 0
 ev:SetScript("OnEvent", function(_, e, unit, left)
     if e == "PLAYER_ENTERING_WORLD" then prepEnds = 0 end   -- (Blizzard's bar drops its timer here too; the game resends it)
-    if e == "PLAYER_ENTERING_WORLD" or e == "ZONE_CHANGED_NEW_AREA" then zonedAt = GetTime(); Apply() return end
+    if e == "PLAYER_ENTERING_WORLD" or e == "ZONE_CHANGED_NEW_AREA" then zonedAt = GetTime(); LearnReset(); Apply() return end
     if e == "START_TIMER" or e == "STOP_TIMER_OF_TYPE" then
         -- the battleground begin countdown: the plan panel while it runs, closed when it ends (one call at its end)
         local kind = unit
@@ -847,11 +1163,14 @@ ev:SetScript("OnEvent", function(_, e, unit, left)
         if unit == "player" and current and (lastPrep or GetTime() - zonedAt < 150) and PrepNow() ~= lastPrep then Apply() end
         return
     end
+    if e == "GROUP_ROSTER_UPDATE" then wipe(roster) end   -- re-read on the next fallback check
     if e == "GROUP_ROSTER_UPDATE" or e == "PARTY_LEADER_CHANGED" then
         -- lead / assist changed: the plan's first line switches between /rw and /i
         if current or pending then Apply() end
         return
     end
+    -- the win predictor learns from every score tick (not throttled: a skipped tick would stretch the interval)
+    if e == "UPDATE_UI_WIDGET" then LearnTick() elseif e == "AREA_POIS_UPDATED" then LearnBases() end
     -- AREA_POIS_UPDATED / UPDATE_UI_WIDGET: at most once a second
     if not (box and box:IsShown()) then return end
     local now = GetTime()
@@ -860,9 +1179,125 @@ ev:SetScript("OnEvent", function(_, e, unit, left)
     Refresh()
 end)
 
+----------------------------------------------------------------------
+-- Target pings (the user, 2026-12-01: "if i click on an enemy there can be a ping option to click somewhere around
+-- the nameplate"). Not on the nameplate: a ping needs a SECURE button, and nameplates come and go mid-fight when
+-- secure frames can't be made or moved (and their regions are restricted). So a strip of the six unit pings under
+-- the target frame instead: built once at load (allowed even in a fight), shown by the game's own state driver while
+-- you have a target ([@target,exists], works in combat), each button "/ping [@target,exists] N" (1 attack, 2 warning,
+-- 3 on my way, 4 assist, 5 not a threat, 6 threat). Icons = Blizzard's own ping atlases (Ping_Marker_Icon_<kit>,
+-- C_Ping.GetTextureKitForType). Everywhere you're in a group, not only in battlegrounds. /vhonor pings off|on.
+----------------------------------------------------------------------
+local TP = { { 1, "Attack", 0 }, { 2, "Warning", 1 }, { 3, "On my way", 3 }, { 4, "Assist", 2 }, { 6, "Threat", 4 }, { 5, "Not a threat", 5 } }
+local tpHolder
+-- One icon (the user, 2026-12-01: six icons "might be over doing it and take up a lot of screen space"): hovering it
+-- fans the six out to its right, leaving them folds them away. Secure enter/leave handlers (restricted snippets) do the
+-- show / hide, so it works in combat too.
+local function PingIcon(owner, tex, typeEnum, letter)
+    local okK, kit = pcall(function() return C_Ping and C_Ping.GetTextureKitForType and C_Ping.GetTextureKitForType(typeEnum) end)
+    local ok = okK and type(kit) == "string" and pcall(tex.SetAtlas, tex, ("Ping_Marker_Icon_%s"):format(kit), false)
+    if not ok then
+        tex:SetColorTexture(0.2, 0.1, 0.28, 0.9)
+        local fs = owner:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); fs:SetPoint("CENTER"); fs:SetText(letter)
+    end
+end
+local function BuildTargetPings()
+    if tpHolder then return tpHolder end
+    local S, GAP = 22, 2
+    tpHolder = CreateFrame("Frame", "VoidHonorTargetPings", UIParent, "SecureHandlerStateTemplate")
+    tpHolder:SetSize(S, S)
+    local anchor = rawget(_G, "TargetFrame")
+    -- ABOVE the target frame (the user, 2026-12-01: under it, it covered the target's buffs and debuffs)
+    if anchor then tpHolder:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 24, 2) else tpHolder:SetPoint("CENTER", UIParent, "CENTER", 220, -160) end
+    -- the one icon
+    local trigger = CreateFrame("Frame", "VoidHonorTargetPingOpen", tpHolder, "SecureHandlerEnterLeaveTemplate")
+    trigger:SetSize(S, S); trigger:SetPoint("LEFT")
+    trigger:EnableMouse(true)
+    local tt = trigger:CreateTexture(nil, "ARTWORK"); tt:SetAllPoints()
+    PingIcon(trigger, tt, 0, "P")
+    -- the six, to its right, touching it (so the mouse can slide from one onto the other)
+    local fly = CreateFrame("Frame", "VoidHonorTargetPingFly", tpHolder, "SecureHandlerEnterLeaveTemplate")
+    fly:SetSize(#TP * (S + GAP), S + 4)
+    fly:SetPoint("LEFT", trigger, "RIGHT", 0, 0)
+    fly:EnableMouse(true)
+    local bg = fly:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.04, 0.04, 0.07, 0.85)
+    fly:Hide()
+    for i, d in ipairs(TP) do
+        local b = CreateFrame("Button", "VoidHonorTargetPing" .. i, fly, "SecureActionButtonTemplate")
+        b:SetSize(S, S)
+        b:SetPoint("LEFT", 2 + (i - 1) * (S + GAP), 0)
+        b:RegisterForClicks("AnyUp", "AnyDown")
+        b:SetAttribute("type", "macro")
+        b:SetAttribute("macrotext", ("/ping [@target,exists] %d"):format(d[1]))
+        local tex = b:CreateTexture(nil, "ARTWORK"); tex:SetAllPoints()
+        PingIcon(b, tex, d[3], d[2]:sub(1, 1))
+        local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.15)
+        b:SetScript("OnEnter", function(s)
+            GameTooltip:SetOwner(s, "ANCHOR_BOTTOM")
+            GameTooltip:AddLine("Ping " .. d[2])
+            GameTooltip:AddLine("On your target. Pings need a group; a leader can turn them off.", 0.8, 0.8, 0.8, true)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    -- open on the icon; close when the mouse is over neither
+    trigger:SetFrameRef("fly", fly)
+    fly:SetFrameRef("trigger", trigger)
+    trigger:SetAttribute("_onenter", [=[ self:GetFrameRef("fly"):Show() ]=])
+    trigger:SetAttribute("_onleave", [=[
+        local f = self:GetFrameRef("fly")
+        if not f:IsUnderMouse(true) then f:Hide() end
+    ]=])
+    fly:SetAttribute("_onleave", [=[
+        if not self:IsUnderMouse(true) and not self:GetFrameRef("trigger"):IsUnderMouse(true) then self:Hide() end
+    ]=])
+    -- the mouse sits on a ping button, not on the flyout, so leaving a button straight out of the strip never fires the
+    -- flyout's leave: each button's leave checks too (secure wrap, owner = the flyout; the game only runs a wrapped
+    -- leave after a wrapped enter, so the enter is wrapped with an empty body)
+    for i = 1, #TP do
+        local b = _G["VoidHonorTargetPing" .. i]
+        if b and SecureHandlerWrapScript then
+            SecureHandlerWrapScript(b, "OnEnter", fly, "")
+            SecureHandlerWrapScript(b, "OnLeave", fly, [=[
+                if not owner:IsUnderMouse(true) and not owner:GetFrameRef("trigger"):IsUnderMouse(true) then owner:Hide() end
+            ]=])
+        end
+    end
+    local function drive()
+        -- a slash command mid-fight: the state driver can't change until the fight ends
+        if InCombatLockdown() then tpHolder.redrive = true return end
+        tpHolder.redrive = nil
+        local off = (VoidHonorDB and VoidHonorDB.bgbox and VoidHonorDB.bgbox.targetPingsOff) and true or false
+        if RegisterStateDriver then
+            if off then RegisterStateDriver(tpHolder, "visibility", "hide") else RegisterStateDriver(tpHolder, "visibility", "[@target,exists] show; hide") end
+        end
+    end
+    tpHolder.drive = drive
+    drive()
+    return tpHolder
+end
+H.BgTargetPings = BuildTargetPings
+BuildTargetPings()
+-- the saved on/off is only readable after login (the frame is built while the addon loads, before the saved data)
+do
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("PLAYER_LOGIN")
+    f:RegisterEvent("PLAYER_REGEN_ENABLED")
+    f:SetScript("OnEvent", function(_, e)
+        if not (tpHolder and tpHolder.drive) then return end
+        if e == "PLAYER_LOGIN" or tpHolder.redrive then tpHolder.drive() end
+    end)
+end
 -- /vhonor box on|off and /vhonor voice go through Core's slash command (H.BgSlash)
 function H.BgSlash(arg)
     if arg == "voice" then H.AskVoiceLink() return true end
+    if arg == "pings off" or arg == "pings on" then
+        DB().targetPingsOff = (arg == "pings off") or nil
+        if tpHolder and tpHolder.drive then tpHolder.drive() end
+        print("|cff00c7ffVoidHonor|r: target pings " .. (arg == "pings off" and "off (/vhonor pings on)" or "on")
+            .. (InCombatLockdown() and " after this fight" or ""))
+        return true
+    end
     if arg == "box off" then DB().off = true; Apply(); print("|cff00c7ffVoidHonor|r: battleground box off (/vhonor box on)") return true end
     if arg == "box on" then DB().off = nil; Apply(); print("|cff00c7ffVoidHonor|r: battleground box on") return true end
     return false

@@ -22,6 +22,9 @@ Every match you play: map, won or lost, how long, and the Rank Points, Honor and
 
 ## Battleground box
 A thin strip at the top of the screen inside a battleground: the map, the score (in Warsong Gulch, the flag captures) and the bases each side holds. Open it for the plan for your faction on that map and one-click calls per base (**Inc**, **Inc 3+**, **Need help**, **Safe**), so nobody has to stop and type. In Alterac Valley it lists every bunker, tower, graveyard and mine with its owner, and an x on the ones that burned. You can add a voice link of your own for pugs to join.
+- **Win predictor** (Arathi Basin, Darkspear Islands): a line above the box says whether you're winning or losing on points and when it ends. When you're losing it gives the smallest move that wins ("take 2 of theirs (ST, LM, GM), then hold"); when you're winning, how many bases you can afford to lose. It learns the real resource rates from your own matches.
+- **Enemies near you** ("Near you: 5 enemies", red at 3 or more) and per base **Go** ("Go LM") and **At** ("3 at Farm") buttons that send it in one click.
+- **Pings:** a ping row in the call panel (Attack, Warning, On my way, Assist, Threat, Not a threat), and one small ping icon above your target frame: hover it and the six pings fan out, click one to ping your target. Works in combat; /vhonor pings off hides the icon.
 - **Calls grouped by color:** in Warsong Gulch, red for their flag carrier (tunnel, ramp, roof, their graveyard, mid, Kill EFC, EFC low, EFC slowed), blue for your flag room (Inc tunnel / ramp / roof, Flag taken, Flag back, Need D, I'm on D), green for the team. Hover a call to see what it says.
 - **Keys for your calls:** gear button → **Set keys for the calls**, hover a call and press a key. It works in combat and only inside battlegrounds, so your keys do their normal jobs everywhere else.
 - **Skull EFC:** when you lead or assist, Kill EFC also puts a skull on your target.

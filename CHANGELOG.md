@@ -1,5 +1,15 @@
 # VoidHonor Changelog
 
+## 0.3.11 — 2026-12-02
+
+- **Win predictor on the battleground box (Arathi Basin, Darkspear Islands).** A line above the box says whether you're winning or losing on points, how long until a side reaches the max, and the other side's score at that moment. When you're losing it gives the smallest move that wins ("take 2 of theirs (ST, LM, GM), then hold: you'd win by ~176"); when you're winning it says how many bases you can afford to lose. It learns the real resource rates from the score bar as you play; Arathi Basin on WoW Forever measured 10 points every 12 / 9 / 6 seconds with 1 / 2 / 3 bases.
+- **Enemies near you:** "Near you: 5 enemies", the enemy players with a nameplate around you (about 45 yards). Turns red at 3 or more.
+- **Go button** on every base row: "Go ST", "Go LM" and so on, to send your team somewhere in one click.
+- **At button** on every base row: sends the near-you count with the base, "3 at Farm". The game doesn't let addons change these buttons during a fight, so in combat it keeps the number it had when the fight started. Inc and Inc 3+ stay the usual fixed calls.
+- **Ping row** in the call panel: Attack, Warning, On my way, Assist, Threat and Not a threat. Clicking pings your target; give a ping a key (gear → Set keys for the calls) and pressing it pings whoever is under your mouse, near or far. If the leader turned pings off, the game says so and nothing is sent.
+- **A ping icon above your target frame** (above it, so it never covers the target's buffs): one small icon while you have a target. Hover it and six pings fan out next to it (Attack, Warning, On my way, Assist, Threat, Not a threat); click one to ping your target. They use the game's own ping icons, work in combat and anywhere you're in a group. Turn it off with /vhonor pings off.
+- If the game ever stops saying who is an enemy, the counts fall back to "a player who isn't in your raid".
+
 ## 0.3.10 — 2026-12-01
 
 - **The next-rank marker on the PvP rank page now shows for everyone.** With some other Void addons installed, their older copy of the VoidHub window could load instead of this one, and the marker didn't appear.
