@@ -71,6 +71,16 @@ function H.OnChange(fn) listeners[#listeners + 1] = fn end
 local function changed(what) for _, fn in ipairs(listeners) do pcall(fn, what) end end
 H.Notify = changed   -- other VoidHonor files (Shop.lua) tell the pages something changed
 
+-- "Share my battlegrounds on voidscout.io" (2026-12-02): off until ticked, per character. The VoidScout
+-- uploader reads VoidHonorDB.shareBgs from this account's file and sends only the ticked characters'
+-- matches; unticking (false) makes it ask the site to delete them.
+function H.ShareBgs() local s = DB().shareBgs; return type(s) == "table" and s[Me()] == true end
+function H.SetShareBgs(on)
+    local d = DB(); d.shareBgs = type(d.shareBgs) == "table" and d.shareBgs or {}
+    d.shareBgs[Me()] = on and true or false
+    changed("share")
+end
+
 ----------------------------------------------------------------------
 -- reads
 ----------------------------------------------------------------------

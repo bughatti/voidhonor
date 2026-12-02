@@ -20,6 +20,8 @@ Every change to your Rank Points, Honor and PvP reputations, with what caused it
 ## Battlegrounds
 Every match you play: map, won or lost, how long, and the Rank Points, Honor and kills it gave, counted from the moment you enter to the moment you leave, so a /reload inside doesn't break it. The game doesn't say how many Rank Points a win gives, so VoidHonor works it out from your own matches and the planner uses that.
 
+Want them on your voidscout.io page? Tick **Share my battlegrounds on voidscout.io** in Settings (off until you tick it, per character). With the VoidScout uploader running, your matches show on your WoW Forever page: Honor an hour and win rate per battleground, and, when a combat log covered the match, your own damage, healing, killing blows and deaths. Nobody else's name or numbers. Untick it and the site deletes them.
+
 ## Battleground box
 A thin strip at the top of the screen inside a battleground: the map, the score (in Warsong Gulch, the flag captures) and the bases each side holds. Open it for the plan for your faction on that map and one-click calls per base (**Inc**, **Inc 3+**, **Need help**, **Safe**), so nobody has to stop and type. In Alterac Valley it lists every bunker, tower, graveyard and mine with its owner, and an x on the ones that burned. You can add a voice link of your own for pugs to join.
 - **Win predictor** (Arathi Basin, Darkspear Islands): a line above the box says whether you're winning or losing on points and when it ends. When you're losing it gives the smallest move that wins ("take 2 of theirs (ST, LM, GM), then hold"); when you're winning, how many bases you can afford to lose. It learns the real resource rates from your own matches.
@@ -50,7 +52,7 @@ Coming from VoidBounty? Keep it installed until each of your characters has logg
 ## Open it
 Use the VoidHub button, or type `/vhonor`. VoidHonor's pages are in the VoidHub window, under PvP and groups.
 
-Light on your game: no combat log. Rank and battlegrounds are read only when the game reports a change. Your sightings and deaths stay on your computer unless you choose to share them with your side (Settings).
+Light on your game: no combat log. Rank and battlegrounds are read only when the game reports a change. Your sightings and deaths stay on your computer unless you choose to share them with your side (Settings), and your battlegrounds stay on it unless you tick Share my battlegrounds.
 
 ## Credits
 

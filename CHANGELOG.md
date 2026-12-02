@@ -1,5 +1,9 @@
 # VoidHonor Changelog
 
+## 0.3.12 — 2026-12-02
+
+- **Share my battlegrounds on voidscout.io** (Settings, off until you tick it, per character). With the VoidScout uploader running, your matches go on your WoW Forever page at voidscout.io: games, won–lost, average length, Honor an hour and kills per game for each battleground, and every match in a list. When a combat log covered a match, it also shows your own damage to players, healing, killing blows and deaths, read on your PC. No other player's name or numbers leave your PC. A match shows once Blizzard's own record of your character counts it. Untick it and the site deletes them; the opt-out at voidscout.io/opt-out deletes them too.
+
 ## 0.3.11 — 2026-12-02
 
 - **Win predictor on the battleground box (Arathi Basin, Darkspear Islands).** A line above the box says whether you're winning or losing on points, how long until a side reaches the max, and the other side's score at that moment. When you're losing it gives the smallest move that wins ("take 2 of theirs (ST, LM, GM), then hold: you'd win by ~176"); when you're winning it says how many bases you can afford to lose. It learns the real resource rates from the score bar as you play; Arathi Basin on WoW Forever measured 10 points every 12 / 9 / 6 seconds with 1 / 2 / 3 bases.

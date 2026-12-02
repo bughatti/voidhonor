@@ -589,9 +589,20 @@ local function SettingsBuild(host)
         } },
         { title = "About", items = {
             { "note", "Your rank, cap and weeks are read from the game itself (the same numbers as the PvP tab). Rank Points per battleground "
-                .. "aren't given by the game, so VoidHonor measures them from your own matches. Your rank and battleground log stay on your computer. World PvP shares sightings and deaths with your side only while those settings are on.", h = 84 },
+                .. "aren't given by the game, so VoidHonor measures them from your own matches. Your rank and battleground log stay on your computer unless you share them below. World PvP shares sightings and deaths with your side only while those settings are on.", h = 84 },
         } },
     }
+    -- sharing this character's battlegrounds on voidscout.io (VoidHonor 0.3.12+; off until ticked)
+    local H0 = HH()
+    if H0 and H0.ShareBgs then
+        table.insert(blocks, #blocks, { title = "voidscout.io", items = {
+            { "check", "Share my battlegrounds on voidscout.io", function() local H = HH(); return H and H.ShareBgs and H.ShareBgs() or false end,
+              function(on) local H = HH(); if H and H.SetShareBgs then H.SetShareBgs(on) end end,
+              "This character's battlegrounds go on its WoW Forever page on voidscout.io: map, won or lost, minutes, Honor and kills, "
+                .. "plus your own damage, healing, killing blows and deaths when a combat log covered the match. No other player's name or numbers. "
+                .. "Needs the VoidScout uploader running on this PC (voidscout.io/install). Untick it and the site deletes them." },
+        } })
+    end
     -- the world PvP settings (VoidBounty's, moved in 11-27): the nearby warning, sharing, layer help, Try it
     if BH() and ns.BountySettingsBlocks then
         for i, b in ipairs(ns.BountySettingsBlocks()) do table.insert(blocks, i + 1, b) end
