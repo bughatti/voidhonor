@@ -1,5 +1,10 @@
 # VoidHonor Changelog
 
+## 0.3.10 — 2026-12-01
+
+- **The next-rank marker on the PvP rank page now shows for everyone.** With some other Void addons installed, their older copy of the VoidHub window could load instead of this one, and the marker didn't appear.
+- **VoidHub window:** a new VoidLayer picture on its page.
+
 ## 0.3.9 — 2026-12-01
 
 - **Your battlegrounds are now in the combat log.** The combat log only went on while you were PvP-flagged out in the world, so games queued from a city weren't recorded. It now turns on when you enter a battleground, unless something else already turned it on, and goes off again after you leave. The "Auto combat log" option still switches it off.
