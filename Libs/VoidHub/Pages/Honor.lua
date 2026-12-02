@@ -602,6 +602,16 @@ local function SettingsBuild(host)
                 .. "plus your own damage, healing, killing blows and deaths when a combat log covered the match. No other player's name or numbers. "
                 .. "Needs the VoidScout uploader running on this PC (voidscout.io/install). Untick it and the site deletes them." },
         } })
+        -- other players' names, for the WoW Forever PvP board (VoidHonor 0.3.13+; off until ticked)
+        if H0.ShareBgNames then
+            local items = blocks[#blocks - 1].items
+            items[#items + 1] = { "check", "Share names of players in my battlegrounds", function() local H = HH(); return H and H.ShareBgNames and H.ShareBgNames() or false end,
+              function(on) local H = HH(); if H and H.SetShareBgNames then H.SetShareBgNames(on) end end,
+              "Sends the names of the players your combat log saw in this character's battlegrounds (both sides), so voidscout.io "
+                .. "can read their public PvP record from Blizzard and add them to the WoW Forever PvP board. Only their names, with this character's name "
+                .. "(the site takes so many a day per character); nothing about the match or what anyone did, and the site doesn't keep who sent which name. "
+                .. "Needs the VoidScout uploader and combat logging on. Untick it to stop; anyone can opt out at voidscout.io/opt-out." }
+        end
     end
     -- the world PvP settings (VoidBounty's, moved in 11-27): the nearby warning, sharing, layer help, Try it
     if BH() and ns.BountySettingsBlocks then

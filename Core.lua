@@ -81,6 +81,17 @@ function H.SetShareBgs(on)
     changed("share")
 end
 
+-- "Share names of players in my battlegrounds" (2026-12-02): off until ticked, per character. The
+-- uploader then sends the Name-Surname of the players its combat logs saw in this character's
+-- battlegrounds (both sides) and nothing else, so voidscout.io can read their public record from
+-- Blizzard (WoW Forever has no ladders to find players from). Kept in VoidHonorDB.shareNames.
+function H.ShareBgNames() local s = DB().shareNames; return type(s) == "table" and s[Me()] == true end
+function H.SetShareBgNames(on)
+    local d = DB(); d.shareNames = type(d.shareNames) == "table" and d.shareNames or {}
+    d.shareNames[Me()] = on and true or false
+    changed("share")
+end
+
 ----------------------------------------------------------------------
 -- reads
 ----------------------------------------------------------------------
