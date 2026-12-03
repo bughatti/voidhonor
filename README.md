@@ -18,7 +18,9 @@ VoidHonor shows where you stand this week and tells you whether each thing you d
 Every change to your Rank Points, Honor and PvP reputations, with what caused it. When a weekly or a match gives no Rank Points, it says why: you were at the cap, or it was Alterac Valley (Honor only).
 
 ## Battlegrounds
-Every match you play: map, won or lost, how long, and the Rank Points, Honor and kills it gave, counted from the moment you enter to the moment you leave, so a /reload inside doesn't break it. The game doesn't say how many Rank Points a win gives, so VoidHonor works it out from your own matches and the planner uses that.
+Every match you play: map, won or lost, how long, and the Rank Points, Honor, reputation and kills it gave, counted from the moment you enter to the moment you leave, so a /reload inside doesn't break it. The game doesn't say how many Rank Points a win gives, so VoidHonor works it out from your own matches and the planner uses that.
+
+**Reputation per battleground:** your average reputation for a win and for a loss on each map, and per kill (the reputation that came in the same moment as your honorable kills, over all your kills there). All from your own matches.
 
 Want them on your voidscout.io page? Tick **Share my battlegrounds on voidscout.io** in Settings (off until you tick it, per character). With the VoidScout uploader running, your matches show on your WoW Forever page: Honor an hour and win rate per battleground, and, when a combat log covered the match, your own damage, healing, killing blows and deaths. Nobody else's name or numbers. Untick it and the site deletes them.
 

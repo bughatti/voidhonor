@@ -1,5 +1,9 @@
 # VoidHonor Changelog
 
+## 0.3.15 — 2026-12-03
+
+- **Reputation per battleground.** Every match now records the reputation it gave you: it's in the chat line at the end ("Alterac Valley won: ... +952 Frostwolf Clan, 9 kills") and in the Battlegrounds list. The Battlegrounds page adds your average reputation for a win and for a loss on each map, and per kill (the reputation that came in the same moment as your honorable kills, over all your kills there). From your own matches, starting with this version.
+
 ## 0.3.14 — 2026-12-03
 
 - **VoidHub window:** VoidDungeon is listed as part of VoidMap now (it moved into VoidMap 0.4.0).

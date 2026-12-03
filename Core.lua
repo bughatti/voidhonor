@@ -292,6 +292,13 @@ local function Check()
         if was and v ~= was then d.reps[id] = v - was; repAny = true end
     end
     if C.match and not C.match.s0 then C.match.s0 = last end   -- the match began before the data was readable
+    -- reputation that came in the same read as an honorable kill (the user, 2026-12-03: "how many points for
+    -- reputation for each battle, kill, bg win/loss"): kept per match, so "per kill" is measured, not assumed
+    if C.match and repAny and d.hk > 0 then
+        local t = 0
+        for _, v in pairs(d.reps) do t = t + v end
+        C.match.repKill = (C.match.repKill or 0) + t
+    end
     last = s
     C.last = s
     if d.rp == 0 and d.honor == 0 and d.hk == 0 and not repAny then return end
@@ -378,6 +385,10 @@ end
 
 local function FinishMatch()
     local C = Char()
+    if not C.match then return end
+    -- a burst not read yet (a kill and its reputation in the last moment) is read while the match is still open, so
+    -- its reputation counts "with kills" too (Sol 12-03: else the kill was counted, its reputation not)
+    Check()
     local m = C.match
     if not m then return end
     C.match = nil
@@ -391,6 +402,15 @@ local function FinishMatch()
         -- reached the cap during the match: its Rank Points were cut short (kept out of the averages)
         capped = s.cap ~= nil and s.rp >= s.cap,
     }
+    -- reputation from entering to leaving, per faction (the battleground's own is the one that moves)
+    local repBy, repTotal = {}, 0
+    for id, v in pairs(s.reps or {}) do
+        local was = s0.reps and s0.reps[id]
+        if was and v ~= was then repBy[id] = v - was; repTotal = repTotal + (v - was) end
+    end
+    rec.repTotal = repTotal
+    rec.repKill = m.repKill or 0
+    if next(repBy) then rec.rep = RepLine(repBy) end
     if rec.won == nil then rec.result = "left" end
     local bgs = DB().bgs
     table.insert(bgs, 1, rec)
@@ -403,8 +423,8 @@ local function FinishMatch()
     if C.chatMatch ~= false then
         local r = H.Rank()
         local tail = r and r.room and (r.atCap and "  At this week's cap." or ("  %s to this week's cap."):format(fmtN(r.room))) or ""
-        say(("%s %s: |cffffd27a%+d Rank Points|r, %+d Honor, %d kills.%s%s"):format(rec.map, res, rec.rp, rec.honor, rec.hk,
-            rec.why and ("  No Rank Points: " .. rec.why .. ".") or "", tail))
+        say(("%s %s: |cffffd27a%+d Rank Points|r, %+d Honor%s, %d kills.%s%s"):format(rec.map, res, rec.rp, rec.honor,
+            rec.rep and (", " .. rec.rep) or "", rec.hk, rec.why and ("  No Rank Points: " .. rec.why .. ".") or "", tail))
     end
     changed("match")
 end
@@ -442,6 +462,19 @@ function H.Measured(map)
         end
     end
     return { win = wn > 0 and w / wn or nil, wins = wn, loss = ln > 0 and l / ln or nil, losses = ln }
+end
+-- my reputation per match on a map: average per win, per loss, and per honorable kill (reputation that came in the
+-- same moment as a kill, over every kill). Only matches logged since VoidHonor 0.3.15 have it (repTotal).
+function H.MeasuredRep(map)
+    local w, wn, l, ln, rk, k = 0, 0, 0, 0, 0, 0
+    for _, b in ipairs(DB().bgs) do
+        if (not map or b.map == map) and b.repTotal ~= nil then
+            if b.won == true then w, wn = w + b.repTotal, wn + 1 elseif b.won == false then l, ln = l + b.repTotal, ln + 1 end
+            rk, k = rk + (b.repKill or 0), k + (b.hk or 0)
+        end
+    end
+    return { win = wn > 0 and w / wn or nil, wins = wn, loss = ln > 0 and l / ln or nil, losses = ln,
+        perKill = k > 0 and rk / k or nil, kills = k }
 end
 function H.Matches(all)
     local me, out = Me(), {}
