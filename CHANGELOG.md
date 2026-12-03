@@ -1,5 +1,9 @@
 # VoidHonor Changelog
 
+## 0.3.14 — 2026-12-03
+
+- **VoidHub window:** VoidDungeon is listed as part of VoidMap now (it moved into VoidMap 0.4.0).
+
 ## 0.3.13 — 2026-12-02
 
 - **Share names of players in my battlegrounds** (Settings, under voidscout.io; off until you tick it, per character). WoW Forever has no PvP ladders, so voidscout.io can only list players it has found. With this ticked and the VoidScout uploader running (0.4.9 or newer), the names of the players your combat log saw inside your battlegrounds, both sides, go to voidscout.io, which reads their public PvP record from Blizzard and adds them to the WoW Forever PvP board. Only their names go, with your character's name (the site takes so many a day per character); nothing about the match or what anyone did, and the site doesn't keep who sent which name. Anyone can opt out at voidscout.io/opt-out.
