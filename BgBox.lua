@@ -26,7 +26,7 @@ if not H then return end
 
 local COOLDOWN = 10          -- seconds a call button stays shaded after a click (shading only: secure buttons can't be
                              -- switched off in combat; it tells you, and everyone else, you just said it)
-local W, ROW = 400, 20   -- 330 was too narrow: the score ran under Shout plan (seen in game 2026-11-27)
+local W, ROW = 460, 20   -- 330 was too narrow: the score ran under Shout plan (seen in game 2026-11-27); 460 with Join VC
 
 -- Call groups (the user, 2026-11-28, Warsong Gulch: "how can we make gulch plan box better" -> "do all of them"):
 -- each group starts its own row and has its own color, so the right call is found by color mid-fight.
@@ -180,10 +180,35 @@ local function VoiceMacro()
 end
 H.BgVoiceMacro = VoiceMacro
 
+-- The game's own battleground voice channel (the user, 2026-12-04: "blizz has a default ... voice channel for anyone
+-- joining a bg, but i cant see how to get to it ... just a click to join"). It is the "Instance" voice channel
+-- (Enum.ChatChannelType.PublicParty, Blizzard_Channels VoiceUtils: LE_PARTY_CATEGORY_INSTANCE). Blizzard's own way in is
+-- the "/voice instance" command (SlashCommands.lua VOICECHAT: logs in to voice if needed, joins and turns it on); in
+-- the voice channel already, "/voice leave" turns it off. The button is a click-run macro of that command, so it is the
+-- player typing it: nothing addon-made touches voice. It hides when the game says this account can't use voice chat.
+local VC_PUBLIC = Enum and Enum.ChatChannelType and Enum.ChatChannelType.PublicParty or 3
+local function VcSlash() return _G.SLASH_VOICECHAT1 or "/voice" end
+local function VcActive()
+    if not (C_VoiceChat and C_VoiceChat.GetActiveChannelType) then return false end
+    local ok, t = pcall(C_VoiceChat.GetActiveChannelType)
+    return ok and t == VC_PUBLIC and not (issecretvalue and issecretvalue(t))
+end
+local function VcUsable()
+    if not (C_VoiceChat and C_VoiceChat.CanPlayerUseVoiceChat) then return false end
+    local ok, can = pcall(C_VoiceChat.CanPlayerUseVoiceChat)
+    return ok and can == true
+end
+-- the macro and label for now: join, or leave when you're in it
+function H.BgVcMacro()
+    if not VcUsable() then return nil end
+    if VcActive() then return VcSlash() .. " " .. ((VOICE_LEAVE_COMMAND or "leave"):lower()), "In VC", true end
+    return VcSlash() .. " " .. ((INSTANCE or "instance"):lower()), "Join VC", false
+end
+
 ----------------------------------------------------------------------
 -- the box
 ----------------------------------------------------------------------
-local box, strip, calls, toggle, planBtn, voiceBtn, titleFS, scoreFS, prep, bigPlan
+local box, strip, calls, toggle, planBtn, voiceBtn, vcBtn, titleFS, scoreFS, prep, bigPlan
 local callBtns, baseRows = {}, {}
 local pending                          -- a setup that met combat
 local current                          -- the map it is set up for
@@ -301,8 +326,12 @@ local function Build()
     gear:SetScript("OnEnter", function(s) GameTooltip:SetOwner(s, "ANCHOR_BOTTOM"); GameTooltip:AddLine("Keys and voice link"); GameTooltip:AddLine("Set keys: hover a call and press a key; it then works in combat, only in battlegrounds. Voice link: your own Discord invite, posted by the Voice button.", 0.8, 0.8, 0.8, true); GameTooltip:Show() end)
     gear:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
+    -- Join VC: the game's own battleground voice channel (see VC_JOIN below)
+    vcBtn = SecureButton(strip, 56)
+    vcBtn:SetPoint("RIGHT", gear, "LEFT", -3, 0)
+    vcBtn.fs:SetText("Join VC")
     voiceBtn = SecureButton(strip, 44)
-    voiceBtn:SetPoint("RIGHT", gear, "LEFT", -3, 0)
+    voiceBtn:SetPoint("RIGHT", vcBtn, "LEFT", -3, 0)
     voiceBtn.fs:SetText("Voice")
     planBtn = SecureButton(strip, 64)
     planBtn:SetPoint("RIGHT", voiceBtn, "LEFT", -3, 0)
@@ -318,6 +347,14 @@ local function Build()
         GameTooltip:Show()
     end)
     planBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    vcBtn:HookScript("OnEnter", function(s)
+        GameTooltip:SetOwner(s, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine("Battleground voice")
+        GameTooltip:AddLine(s.on and "You're in it. Click to leave." or "The game's voice channel for everyone in this battleground. Click to join.", 0.85, 0.85, 0.85, true)
+        if s.keyName then GameTooltip:AddLine("Key: " .. s.keyName, 0.4, 0.8, 1) end
+        GameTooltip:Show()
+    end)
+    vcBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
 
     -- the prep minute before the gates open: the plan to read, and a big button to shout it (secure: shown and hidden
     -- only out of combat, which the prep minute is)
@@ -438,7 +475,7 @@ local function KeyDB() local d = DB(); d.keys = d.keys or {}; return d.keys end
 local function MapOfId(id) return type(id) == "string" and id:match("^(%w+):") or "*" end
 local function ShortKey(k) return (k:gsub("SHIFT%-", "S-"):gsub("CTRL%-", "C-"):gsub("ALT%-", "A-")) end
 local function AllButtons()
-    local out = { planBtn, voiceBtn }
+    local out = { planBtn, voiceBtn, vcBtn }
     for _, r in ipairs(baseRows) do for _, b in ipairs(r.btn) do out[#out + 1] = b end end
     for _, b in ipairs(callBtns) do out[#out + 1] = b end
     return out
@@ -921,6 +958,25 @@ H.BgRefresh = Refresh
 -- the box and the battleground it is set for (BgTimers.lua hangs the capture timers under it)
 function H.BgState() return box, current, calls, prep end
 
+-- the Join VC button for the voice state now (a secure button: out of combat only; a change in a fight waits for its end)
+local vcPending
+local function SetVc()
+    local macro, label, on = H.BgVcMacro()
+    -- its text and color follow the voice state even in a fight (they aren't protected); the macro and show/hide wait
+    -- for the fight's end (Sol 12-06: joined in combat, it still read "Join VC" until combat ended)
+    if macro then
+        vcBtn.fs:SetText(label or "Join VC")
+        vcBtn.bg:SetColorTexture(on and 0.07 or 0.08, on and 0.22 or 0.09, on and 0.09 or 0.12, 1)
+        vcBtn.on = on
+    end
+    if InCombatLockdown() then vcPending = true return end
+    vcPending = nil
+    vcBtn:SetAttribute("macrotext", macro)
+    vcBtn:SetShown(macro ~= nil)
+    vcBtn.bindId = "vc"
+end
+H.BgSetVc = SetVc
+
 -- set every button for this map and side (out of combat only)
 local function Setup(m)
     current = m
@@ -939,6 +995,10 @@ local function Setup(m)
     voiceBtn:SetAttribute("macrotext", v)
     voiceBtn:SetShown(v ~= nil)
     voiceBtn.bindId, voiceBtn.say = "voice", v and "your voice link" or nil
+    -- no voice link: Shout plan sits right next to Join VC
+    planBtn:ClearAllPoints()
+    planBtn:SetPoint("RIGHT", v and voiceBtn or vcBtn, "LEFT", -3, 0)
+    SetVc()
     -- the prep minute: the plan to read and a big button to shout it; the calls go under it
     local inPrep = plan ~= nil and PrepNow()
     lastPrep = inPrep
@@ -1133,7 +1193,8 @@ local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_ENABLED", "AREA_POIS_UPDATED",
     "UPDATE_UI_WIDGET", "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED", "UNIT_AURA", "PLAYER_REGEN_DISABLED",
     "START_TIMER", "STOP_TIMER_OF_TYPE", "BAG_UPDATE_DELAYED",   -- bags: the AV turn-in line
-    "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED" }) do   -- the near-you count
+    "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED",   -- the near-you count
+    "VOICE_CHAT_CHANNEL_ACTIVATED", "VOICE_CHAT_CHANNEL_DEACTIVATED", "VOICE_CHAT_CHANNEL_REMOVED" }) do   -- Join VC
     pcall(ev.RegisterEvent, ev, e)
 end
 local lastRefresh = 0
@@ -1157,7 +1218,11 @@ ev:SetScript("OnEvent", function(_, e, unit, left)
     end
     if e == "BAG_UPDATE_DELAYED" then if current and current.key == "AV" then UpdateTurnIns() end return end
     if e == "PLAYER_REGEN_DISABLED" then if cap then cap:Hide() end return end
-    if e == "PLAYER_REGEN_ENABLED" then if pending then Apply() end return end
+    if e:find("^VOICE_CHAT") then if current then SetVc() end return end
+    if e == "PLAYER_REGEN_ENABLED" then
+        if pending then Apply() elseif vcPending and current then SetVc() end
+        return
+    end
     if e == "UNIT_AURA" then
         -- the gates opening (Preparation gone): the plan panel closes, the calls move up. Only while it can matter.
         if unit == "player" and current and (lastPrep or GetTime() - zonedAt < 150) and PrepNow() ~= lastPrep then Apply() end

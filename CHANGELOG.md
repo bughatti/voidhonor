@@ -1,5 +1,9 @@
 # VoidHonor Changelog
 
+## 0.3.16 — 2026-12-06
+
+- **Join VC.** The battleground box has a Join VC button: one click puts you in the game's own voice channel for everyone in the battleground (the same as typing `/voice instance`). Once you're in, it reads "In VC" and a click leaves. It can take a key like the calls. It's hidden when your account can't use voice chat. Joined or left in a fight, its label follows at once; the click itself switches over when the fight ends.
+
 ## 0.3.15 — 2026-12-03
 
 - **Reputation per battleground.** Every match now records the reputation it gave you: it's in the chat line at the end ("Alterac Valley won: ... +952 Frostwolf Clan, 9 kills") and in the Battlegrounds list. The Battlegrounds page adds your average reputation for a win and for a loss on each map, and per kill (the reputation that came in the same moment as your honorable kills, over all your kills there). From your own matches, starting with this version.
