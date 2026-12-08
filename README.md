@@ -2,6 +2,8 @@
 
 **Works on:** WoW Forever
 
+> **Please update (December 7, 2026):** on WoW Forever, a bug could get your Void sharing stuck on "blocked" (the Players online box) for up to an hour, so your addons stopped finding other Void players. This version fixes it, and keeps out people who try to take over the sharing channel, without ever marking innocent players. Update in the CurseForge app.
+
 WoW Forever's PvP rank works differently from original Classic. Your rank comes from **Rank Points**, and each week has a **cap** on how many count. The cap rises every week until rank 14. Most Rank Points come from the **Field of Honor** weekly quests. Battlegrounds give fewer than most players expect, and Alterac Valley gives none.
 
 VoidHonor shows where you stand this week and tells you whether each thing you did counted.
