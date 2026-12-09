@@ -210,6 +210,30 @@ end
 ----------------------------------------------------------------------
 local box, strip, calls, toggle, planBtn, voiceBtn, vcBtn, titleFS, scoreFS, prep, bigPlan
 local callBtns, baseRows = {}, {}
+
+-- the box's size (its scale), dragged with the corner grip
+local SCALE_MIN, SCALE_MAX = 0.6, 1.6
+function H.BgScale()
+    local s = tonumber(DB().scale) or 1
+    return math.max(SCALE_MIN, math.min(SCALE_MAX, s))
+end
+-- out of combat only (secure buttons inside); the top-left corner stays where it is on screen. dragging = the grip
+-- saves the spot once, when the drag ends
+function H.BgSetScale(s, dragging)
+    if not box or InCombatLockdown() then return end
+    s = math.max(SCALE_MIN, math.min(SCALE_MAX, math.floor(s * 100 + 0.5) / 100))
+    local old = box:GetScale()
+    if math.abs(s - old) < 0.005 then return end
+    local left, top = box:GetLeft(), box:GetTop()
+    box:SetScale(s)
+    if left and top then
+        -- GetLeft / GetTop are in the box's units at the old scale: the same screen spot at the new one
+        box:ClearAllPoints()
+        box:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left * old / s, top * old / s)
+    end
+    DB().scale = s ~= 1 and s or nil
+    if not dragging and ns.MoveSave then ns.MoveSave(box) end
+end
 local pending                          -- a setup that met combat
 local current                          -- the map it is set up for
 
@@ -293,7 +317,7 @@ local function Build()
 
     toggle = CreateFrame("Button", "VoidHonorBgToggle", strip, "SecureHandlerClickTemplate")
     toggle:SetSize(22, ROW - 3)
-    toggle:SetPoint("RIGHT", -4, 0)
+    toggle:SetPoint("RIGHT", -29, 0)   -- the size grip sits right of it
     flat(toggle, 0.08, 0.09, 0.12, 1)
     toggle.fs = toggle:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); toggle.fs:SetPoint("CENTER")
     toggle.fs:SetText("+")
@@ -325,6 +349,45 @@ local function Build()
     end)
     gear:SetScript("OnEnter", function(s) GameTooltip:SetOwner(s, "ANCHOR_BOTTOM"); GameTooltip:AddLine("Keys and voice link"); GameTooltip:AddLine("Set keys: hover a call and press a key; it then works in combat, only in battlegrounds. Voice link: your own Discord invite, posted by the Voice button.", 0.8, 0.8, 0.8, true); GameTooltip:Show() end)
     gear:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    -- size grip (the user, 2026-12-08: "can we set a resize to it"): drag the corner to scale the whole box, kept in
+    -- VoidHonorDB.bgbox.scale; right-click = normal size. The box holds secure buttons, so out of combat only. The
+    -- top-left corner stays put while it scales.
+    box:SetScale(H.BgScale())
+    -- (a button like the others in the bar: the bare 11 px corner grip was too small to see, the user 12-08)
+    local grip = CreateFrame("Button", nil, strip)
+    grip:SetSize(22, ROW - 3)
+    grip:SetPoint("RIGHT", -4, 0)
+    flat(grip, 0.08, 0.09, 0.12, 1)
+    grip.icon = grip:CreateTexture(nil, "ARTWORK"); grip.icon:SetSize(14, 14); grip.icon:SetPoint("CENTER")
+    grip.icon:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    grip:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    grip:RegisterForClicks("RightButtonUp")
+    grip:SetScript("OnClick", function() H.BgSetScale(1) end)
+    grip:SetScript("OnMouseDown", function(s, btn)
+        if btn ~= "LeftButton" or InCombatLockdown() then return end
+        local x = GetCursorPosition()
+        s.drag = { x = x, scale = box:GetScale() }
+        s:SetScript("OnUpdate", function()
+            if InCombatLockdown() then s.drag = nil; s:SetScript("OnUpdate", nil) return end
+            local cx = GetCursorPosition()
+            local d = s.drag
+            -- the cursor's move in UIParent units widens (or narrows) the box by that much
+            local grow = (cx - d.x) / UIParent:GetEffectiveScale()
+            H.BgSetScale((W * d.scale + grow) / W, true)
+        end)
+    end)
+    grip:SetScript("OnMouseUp", function(s)
+        s:SetScript("OnUpdate", nil)
+        if s.drag then s.drag = nil; if ns.MoveSave then ns.MoveSave(box) end end
+    end)
+    grip:SetScript("OnEnter", function(s)
+        GameTooltip:SetOwner(s, "ANCHOR_BOTTOMRIGHT")
+        GameTooltip:AddLine("Size")
+        GameTooltip:AddLine(("Drag to make the box bigger or smaller (now %d%%). Right-click: normal size. Not in combat."):format(math.floor(box:GetScale() * 100 + 0.5)), 0.85, 0.85, 0.85, true)
+        GameTooltip:Show()
+    end)
+    grip:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     -- Join VC: the game's own battleground voice channel (see VC_JOIN below)
     vcBtn = SecureButton(strip, 56)

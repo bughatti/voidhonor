@@ -2,7 +2,7 @@
 
 **Works on:** WoW Forever
 
-> **Please update (December 7, 2026):** on WoW Forever, a bug could get your Void sharing stuck on "blocked" (the Players online box) for up to an hour, so your addons stopped finding other Void players. This version fixes it, and keeps out people who try to take over the sharing channel, without ever marking innocent players. Update in the CurseForge app.
+> **Please update (December 8, 2026):** on WoW Forever, Void sharing could still show "blocked" (the Players online box) for up to an hour after a loading screen, so your addons stopped finding other Void players. This version tries the channel again instead. Update in the CurseForge app.
 
 WoW Forever's PvP rank works differently from original Classic. Your rank comes from **Rank Points**, and each week has a **cap** on how many count. The cap rises every week until rank 14. Most Rank Points come from the **Field of Honor** weekly quests. Battlegrounds give fewer than most players expect, and Alterac Valley gives none.
 
@@ -35,6 +35,7 @@ A thin strip at the top of the screen inside a battleground: the map, the score 
 - **Pings:** a ping row in the call panel (Attack, Warning, On my way, Assist, Threat, Not a threat), and one small ping icon above your target frame: hover it and the six pings fan out, click one to ping your target. Works in combat; /vhonor pings off hides the icon.
 - **Calls grouped by color:** in Warsong Gulch, red for their flag carrier (tunnel, ramp, roof, their graveyard, mid, Kill EFC, EFC low, EFC slowed), blue for your flag room (Inc tunnel / ramp / roof, Flag taken, Flag back, Need D, I'm on D), green for the team. Hover a call to see what it says.
 - **Keys for your calls:** gear button → **Set keys for the calls**, hover a call and press a key. It works in combat and only inside battlegrounds, so your keys do their normal jobs everywhere else.
+- **Any size:** drag the size button at the right end of the box's top bar to make it bigger or smaller; right-click it for the normal size (out of combat).
 - **Skull EFC:** when you lead or assist, Kill EFC also puts a skull on your target.
 - **Before the gates open:** the box shows the plan to read, with a big **Shout the plan** button, for as long as the game's countdown runs.
 - **Capture timers:** in Arathi Basin, Darkspear Islands and Alterac Valley, every base, tower or graveyard being taken gets a small bubble under the box. It counts down in the attacking side's color and goes dark when it's over, saying **taken**, **held** or **burned**. Click a bubble to say it in battleground chat ("ST: Horde caps in 0:42"). If you came in mid-fight, a bubble shows the longest it can still take, never a guess.
