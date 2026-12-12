@@ -30,9 +30,10 @@ local W, ROW = 460, 20   -- 330 was too narrow: the score ran under Shout plan (
 
 -- Call groups (the user, 2026-11-28, Warsong Gulch: "how can we make gulch plan box better" -> "do all of them"):
 -- each group starts its own row and has its own color, so the right call is found by color mid-fight.
---   e = their flag carrier (red), d = our flag room / defense (blue), t = team (green). No group = the plain look.
-local GROUP_BG = { e = { 0.30, 0.07, 0.07 }, d = { 0.07, 0.13, 0.30 }, t = { 0.07, 0.22, 0.09 }, p = { 0.20, 0.10, 0.28 } }
-local GROUP_NAME = { e = "their flag carrier", d = "our flag room", t = "team", p = "pings" }
+--   e = their flag carrier (red), d = our flag room / defense (blue), t = team (green), o = objectives you attack (orange). No group = the plain look.
+local GROUP_BG = { e = { 0.30, 0.07, 0.07 }, d = { 0.07, 0.13, 0.30 }, t = { 0.07, 0.22, 0.09 }, p = { 0.20, 0.10, 0.28 },
+    o = { 0.30, 0.16, 0.05 } }
+local GROUP_NAME = { e = "their flag carrier", d = "our flag room", t = "team", p = "pings", o = "objectives" }
 -- Pings (the user, 2026-12-01: "if im hovering and i select a person far away i can hit a button ... i am seeing these
 -- guys do it quick"). Blizzard's /ping takes [@mouseover] (SlashCommandsOverrides.lua, C_Ping.SendMacroPing): with a
 -- KEY set on the call it pings the person under your mouse; clicking the button (no unit under the mouse then) pings
@@ -113,7 +114,7 @@ local MAPS = {
         key = "AV", name = "Alterac Valley", short = "Alterac Valley", inst = { [30] = true }, uiMap = { [1459] = true },
         capTime = 300,  -- towers, bunkers and graveyards: 5 minutes on WoW Forever (4 min on retail)
         bases = {},
-        -- a live status block (no buttons: 17 objectives), from the map's own names and owners (measured 2026-11-27)
+        -- a live status block (17 objectives: no Inc/Help/Safe rows each), from the map's own names and owners (measured 2026-11-27)
         status = {
             { "Alliance bunkers", { { "Dun Baldar North Bunker", "DBN" }, { "Dun Baldar South Bunker", "DBS" }, { "Icewing Bunker", "IW" }, { "Stonehearth Bunker", "SH" } } },
             { "Horde towers", { { "Iceblood Tower", "IB" }, { "Tower Point", "TP" }, { "East Frostwolf Tower", "EFW" }, { "West Frostwolf Tower", "WFW" } } },
@@ -121,10 +122,16 @@ local MAPS = {
                 { "Iceblood Graveyard", "IB" }, { "Frostwolf Graveyard", "FW" }, { "Frostwolf Relief Hut", "RH" } } },
             { "Mines", { { "Irondeep Mine", "Irondeep" }, { "Coldtooth Mine", "Coldtooth" } } },
         },
+        -- one "Help" button per objective you attack (a player, 2026-12-09: missing IWB, SHB, North and South Bunker);
+        -- group "o" puts them on a row of their own, first
         callsBy = {
-            Horde = { { "Inc IBGY", "Inc IBGY" }, { "Inc FWGY", "Inc FWGY" }, { "Inc RH", "Inc Relief Hut" }, { "Inc IB/TP", "Inc IB/TP" },
+            Horde = { { "Help IWB", "Need help at IWB", "o" }, { "Help SHB", "Need help at SHB", "o" },
+                { "Help DBN", "Need help at DB North Bunker", "o" }, { "Help DBS", "Need help at DB South Bunker", "o" },
+                { "Inc IBGY", "Inc IBGY" }, { "Inc FWGY", "Inc FWGY" }, { "Inc RH", "Inc Relief Hut" }, { "Inc IB/TP", "Inc IB/TP" },
                 { "Bal dead", "Balinda dead" }, { "Vann pull", "Vann pull, all in!" } },
-            Alliance = { { "Inc SHGY", "Inc SHGY" }, { "Inc SPGY", "Inc SPGY" }, { "Inc Aid", "Inc Aid Station" }, { "Inc bridge", "Inc bridge" },
+            Alliance = { { "Help IBT", "Need help at IBT", "o" }, { "Help TP", "Need help at TP", "o" },
+                { "Help EFW", "Need help at East FW Tower", "o" }, { "Help WFW", "Need help at West FW Tower", "o" },
+                { "Inc SHGY", "Inc SHGY" }, { "Inc SPGY", "Inc SPGY" }, { "Inc Aid", "Inc Aid Station" }, { "Inc bridge", "Inc bridge" },
                 { "Galv dead", "Galvangar dead" }, { "Drek pull", "Drek pull, all in!" } },
         },
         calls = { { "Tower hit", "Our tower is hit, re-click it!" }, { "Burned", "Tower burned" }, { "Stacks 0", "Stacks 0, pull now" },

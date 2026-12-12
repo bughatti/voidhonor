@@ -1,5 +1,17 @@
 # VoidHonor Changelog
 
+## 0.3.21 — 2026-12-12
+- **WoW Forever, fixed: a stray "You aren't in a party." in chat.** When a layer hop didn't go through (you accepted the helper's invite but the group never formed), VoidLayer still tried to leave the group as it moved on, and the game answered "You aren't in a party." at what looked like random moments. Now it only leaves a group you're really in. The fix reaches every Void addon you run.
+- **WoW Forever, fixed: the players box could say "rejoining..." for minutes after you were back in.** When the game turns you away from the Void sharing channel for a moment (it does that after some loading screens), VoidNet tries again and gets back in, but the box only showed your numbers again at its next 5-minute check. Now it reads the channel as soon as you're back in, so the numbers return within seconds.
+
+## 0.3.20 — 2026-12-09
+
+- **Alterac Valley: Help buttons for the objectives you attack.** The battleground box now has a row of its own for them: Horde gets **Help IWB**, **Help SHB**, **Help DBN** and **Help DBS** (the Alliance bunkers), Alliance gets **Help IBT**, **Help TP**, **Help EFW** and **Help WFW** (the Horde towers). A click says "Need help at IWB" (and so on) in battleground chat; like every call, it can take a key. Thanks to the player who whispered that they were missing.
+
+## 0.3.19 — 2026-12-09
+
+- **WoW Forever, fixed: Void addons no longer take your low chat channel numbers.** The Void sharing channels used to be joined before the game's own, so General or Trade had a different number for you than for everyone else (ask a guildie "what number is General?" and yours didn't match). Now the Void channels are moved behind the game's channels and any you joined yourself, keeping their order, so /1, /2 and the rest match everyone else's. It happens by itself a few seconds after you log in, never in combat or in a battleground.
+
 ## 0.3.18 — 2026-12-08
 
 - **Battleground box: make it bigger or smaller.** Drag the new size button at the right end of the box's top bar (right to grow, left to shrink, 60% to 160%); right-click it for the normal size. It keeps its size after a reload. Out of combat only (the box holds buttons the game locks in combat).
