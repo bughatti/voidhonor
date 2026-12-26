@@ -2,7 +2,7 @@
 
 **Works on:** WoW Forever
 
-> **Please update (December 26, 2026):** on WoW Forever, from December 31 the Void network moves to a new channel every hour so it never fills up (busy channels were turning players away). Versions from before December 24 can't follow it: they stay behind on the old channel and share with far fewer players. Update all your Void addons in the CurseForge app. This version also keeps your Void online count after a /reload.
+> **Please update (December 26, 2026):** on WoW Forever, the shared Void channel has lately been crowded and appears to be griefed by competing addons, so we redesigned it: from December 31 the Void network moves to a new channel every hour. Versions from before December 24 can't follow it: they stay behind on the old channel and share with far fewer players. Update all your Void addons in the CurseForge app. This version also keeps your Void online count after a /reload.
 
 WoW Forever's PvP rank works differently from original Classic. Your rank comes from **Rank Points**, and each week has a **cap** on how many count. The cap rises every week until rank 14. Most Rank Points come from the **Field of Honor** weekly quests. Battlegrounds give fewer than most players expect, and Alterac Valley gives none.
 
