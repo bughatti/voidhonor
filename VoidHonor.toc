@@ -2,9 +2,9 @@
 ## Title: |cff00c7ffVoidHonor|r
 ## Notes: WoW Forever PvP: your rank, this week's Rank Points cap, Field of Honor weeklies, what every battleground gave, and world PvP: enemies nearby, who killed you, sightings shared with your side
 ## Author: Vede
-## Version: 0.3.29
+## Version: 0.3.30
 ## OptionalDeps: VoidBounty
-## SavedVariables: VoidHonorDB, VoidHonorBountyDB, VoidPresenceDB
+## SavedVariables: VoidHonorDB, VoidHonorBountyDB, VoidPresenceDB, VoidNet12DB
 ## SavedVariablesPerCharacter: VoidHonorCharDB, VoidHonorBountyCharDB, VoidHubCharDB
 ## IconTexture: Interface\Icons\INV_BannerPVP_02
 
@@ -19,6 +19,8 @@ Quests.lua
 Bounty\Migrate.lua
 WhisperNet.lua
 VoidNet.lua
+VoidSig.lua
+VoidNet12.lua
 Layer.lua
 VoidLayerCore.lua
 LayerHelp.lua
