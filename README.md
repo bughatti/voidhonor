@@ -4,6 +4,8 @@
 
 > **Please update (December 26, 2026):** on WoW Forever, the shared Void channel has lately been crowded and appears to be griefed by competing addons, so we redesigned it: from December 31 the Void network moves to a new channel every hour. Versions from before December 24 can't follow it: they stay behind on the old channel and share with far fewer players. Update all your Void addons in the CurseForge app. This version also keeps your Void online count after a /reload.
 
+> **One addon for PvP on WoW Forever:** VoidBounty (world PvP) is part of VoidHonor now, next to your rank, battlegrounds, the Honor shop and PvP quests: one install, one update, one window. Its pages are under **World PvP** below, and your blood debts, sightings and settings move over by themselves.
+
 WoW Forever's PvP rank works differently from original Classic. Your rank comes from **Rank Points**, and each week has a **cap** on how many count. The cap rises every week until rank 14. Most Rank Points come from the **Field of Honor** weekly quests. Battlegrounds give fewer than most players expect, and Alterac Valley gives none.
 
 VoidHonor shows where you stand this week and tells you whether each thing you did counted.
@@ -41,7 +43,7 @@ A thin strip at the top of the screen inside a battleground: the map, the score 
 - **Capture timers:** in Arathi Basin, Darkspear Islands and Alterac Valley, every base, tower or graveyard being taken gets a small bubble under the box. It counts down in the attacking side's color and goes dark when it's over, saying **taken**, **held** or **burned**. Click a bubble to say it in battleground chat ("ST: Horde caps in 0:42"). If you came in mid-fight, a bubble shows the longest it can still take, never a guess.
 
 ## Honor shop
-What your Honor can buy (and the supply officers' goods, sold for gold once your reputation allows), filtered to items your class can use: **Can buy now**, **Save up** (with how much more Honor or gold you need) and **Locked** (the rank, level or reputation it still needs). With **VoidGear** installed, **Upgrades for you** comes first: every item that beats what you wear, with how much better it is and what still stands in the way, the ones you can get soonest on top. VoidHonor already knows every PvP vendor on your side and where they stand. Click one you haven't visited for the way there. Open their window once and their prices show up here for every character on your account.
+What your Honor can buy (and the supply officers' goods, sold for gold once your reputation allows), filtered to items your class can use: **Can buy now**, **Save up** (with how much more Honor or gold you need) and **Locked** (the rank, level or reputation it still needs). With **VoidBars** (its gear part) installed, **Upgrades for you** comes first: every item that beats what you wear, with how much better it is and what still stands in the way, the ones you can get soonest on top. VoidHonor already knows every PvP vendor on your side and where they stand. Click one you haven't visited for the way there. Open their window once and their prices show up here for every character on your account.
 
 ## PvP quests
 Every WoW Forever PvP quest, sorted by what it means for your character: **in your log** (with where to turn it in), **open** (who gives it and where: click for the way there), **repeatable** turn-ins (marks, armor scraps), **locked** (the reputation it asks for, or the Field of Honor week before it) and **done**. Your battleground marks are shown too, since most turn-ins take them.
@@ -67,4 +69,4 @@ The PvP vendor list (who sells what, and where) comes from VoidDB. **VoidDB**, t
 
 ---
 
-*Part of the Void addon family by Vede · GPL-3.0 licensed · [Source & bug reports](https://github.com/bughatti/voidhonor) · [All Void addons](https://www.curseforge.com/members/bughatti/projects) · free M+ & raid player lookups at [voidscout.io](https://voidscout.io) · more at [tinkerline.io](https://tinkerline.io) · [Discord](https://discord.gg/7ZHmx7zMDh)*
+*Part of the Void addon family by Vede · GPL-3.0 licensed · [Source & bug reports](https://github.com/bughatti/voidhonor) · [All Void addons](https://www.curseforge.com/members/bughatti/projects) · free M+ & raid player lookups at [voidscout.io](https://voidscout.io) · more at [tinkerline.io](https://tinkerline.io/addons/voidhonor/) · [Discord](https://discord.gg/7ZHmx7zMDh)*

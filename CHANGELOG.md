@@ -1,5 +1,11 @@
 # VoidHonor Changelog
 
+## 0.3.34 — 2026-12-28
+
+- **Resize any Void box: hold Ctrl + Alt and roll the mouse wheel over it.** It grows or shrinks around its middle, keeps its size and its spot after a reload, and comes back to the same place when you shrink it again next to the edge of the screen. The plain mouse wheel stays the camera's.
+- Boxes that resize: the bounty board and the Players online box.
+- **The VoidHub window and its add-on list resize the same way.**
+
 ## 0.3.33 — 2026-12-26
 - **WoW Forever: the Void network now keeps its trusted keepers up to date by itself.** Players who have shared confirmed data for a month become keepers, and keepers who stop playing drop out, so finding a helper on another layer keeps working as the network grows. Contributions are only recorded on each player's own PC.
 - **WoW Forever: zone keepers now work for the Alliance too.**

@@ -89,7 +89,7 @@ local ADDONS = {
     { name = "VoidGPS",        label = "GPS",           group = 1, games = "fr", cf = 1789975, addon = "VoidMap", hostFrom = 2, icon = "Interface\\Icons\\INV_Misc_Map_01",
       desc = "Type a place, an NPC or a service: a route along roads, flight paths, boats and zeppelins. Part of VoidMap." },
     { name = "VoidMap",        label = "World map",     group = 1, games = "fr", cf = 1789971, icon = "Interface\\Icons\\INV_Misc_Map02",
-      desc = "The world map in a Void window, your quests beside it." },
+      desc = "The world map, the quest guide, the GPS and the dungeon guide in one addon (VoidMap 0.5). Each is a tab of its window; turn parts on or off on its Home tab." },
     { name = "VoidLayer",      label = "Layers",        group = 1, games = "f",  cf = 1794524, icon = "Interface\\Icons\\Spell_Arcane_PortalDalaran",
       desc = "See your layer, hop to another with one click, rares up on other layers." },
     { name = "VoidSweep",      label = "Map radar",     group = 1, games = "fr", cf = 1731000, icon = "Interface\\Icons\\INV_Misc_Spyglass_03",
@@ -196,6 +196,42 @@ local function Build()
     f:SetFrameStrata("HIGH")
     f:SetClampedToScreen(true)
     Backdrop(f, { 0.04, 0.04, 0.07, 0.97 }, { A[1], A[2], A[3], 0.7 })
+    -- Ctrl + Alt + mouse wheel over it resizes it (12-27, the user: every piece of every addon can be scaled), like the
+    -- boxes VoidMove sizes (the hub carries no VoidMove): it takes the wheel only while Ctrl and Alt are both held, so the
+    -- plain wheel stays the camera's. The size is kept with its spot (DB().scale), put on first so the spot lands right.
+    local sc = tonumber(DB().scale)
+    if sc then f:SetScale(sc) end
+    f:SetScript("OnMouseWheel", function(s, d)
+        if not (IsControlKeyDown() and IsAltKeyDown()) then return end
+        local old = s:GetScale()
+        local new = math.max(0.5, math.min(2, math.floor((old + d * 0.05) * 100 + 0.5) / 100))
+        if math.abs(new - old) < 0.001 then return end
+        local cx, cy = s:GetCenter()
+        local es = s:GetEffectiveScale()
+        s:SetScale(new)
+        if cx and cy then
+            -- the middle it was given is kept while the game's screen-edge push is all that moved it (as VoidMove)
+            local px, py = cx * es, cy * es
+            local w = s.voidMoveWant
+            if w and math.abs(w.gx - px) < 1 and math.abs(w.gy - py) < 1 then px, py = w.x, w.y end
+            local es2 = s:GetEffectiveScale()
+            s:ClearAllPoints()
+            s:SetPoint("CENTER", UIParent, "BOTTOMLEFT", px / es2, py / es2)
+            local nx, ny = s:GetCenter()
+            s.voidMoveWant = nx and { x = px, y = py, gx = nx * es2, gy = ny * es2 } or nil
+        end
+        local pt, _, rel, x, y = s:GetPoint()
+        DB().pos = { pt, rel, x, y }
+        DB().scale = new ~= 1 and new or nil
+    end)
+    f:EnableMouseWheel(false)   -- (setting the script turned it on)
+    local wheelWatch = CreateFrame("Frame")
+    wheelWatch:RegisterEvent("MODIFIER_STATE_CHANGED")
+    wheelWatch:SetScript("OnEvent", function()
+        local both = IsControlKeyDown() and IsAltKeyDown()
+        if both ~= f:IsMouseWheelEnabled() then f:EnableMouseWheel(both and f:IsVisible() or false) end
+    end)
+    f:HookScript("OnShow", function(s) s:EnableMouseWheel(IsControlKeyDown() and IsAltKeyDown()) end)   -- (keys already held; Codex Sol)
     local p = DB().pos
     if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("CENTER") end
     f:SetMovable(true)

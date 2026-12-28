@@ -1052,7 +1052,9 @@ local function Setup(m)
     current = m
     if not moveSet and ns.Move then
         moveSet = true
-        ns.Move(box, { db = function() return VoidHonorDB end, key = "bgbox", handle = strip })
+        -- Ctrl + Alt + wheel sizes it: the same size its corner grip sets (DB().scale, one size, 12-27)
+        ns.Move(box, { db = function() return VoidHonorDB end, key = "bgbox", handle = strip, scale = {
+            get = H.BgScale, set = function(s) DB().scale = (s and s ~= 1) and s or nil end, min = SCALE_MIN, max = SCALE_MAX } })
     end
     local side = Side()
     titleFS:SetText("|cff00c7ff" .. m.short .. "|r")

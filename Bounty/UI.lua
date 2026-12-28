@@ -963,6 +963,13 @@ local function build()
     f:SetMovable(true)
     f:EnableMouse(true)
     f:RegisterForDrag("LeftButton")
+    -- Ctrl + Alt + mouse wheel resizes it (12-27): before its saved spot, so that lands where it was
+    if ns.MoveSize then
+        ns.MoveSize(f, { db = function() return ns.realChar() end, key = "bounty", onSized = function(self)
+            local pt, _, rel, x, y = self:GetPoint()
+            ns.realChar().bigPos = { pt, rel, x, y }
+        end })
+    end
     local p = ns.realChar().bigPos
     if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("CENTER", UIParent, "CENTER", 0, 40) end
     f:SetScript("OnDragStart", f.StartMoving)
