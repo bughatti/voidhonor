@@ -1,5 +1,13 @@
 # VoidHonor Changelog
 
+## 0.4.2 — 2026-12-31
+
+- **Sharing reaches VoidHonor players now:** a sighting or a death was sent to a few random players on the shared Void channel, so tracked players and Most wanted almost never reached anyone. Now a VoidHonor player who gets one first-hand passes it on once (if they share that kind), and each report counts once.
+- VoidHonor players now find each other: they swap who they know (each one confirmed by a quick check), so a sighting reaches every VoidHonor player online, and the header counts them.
+- A tracked or marked player spotted by another VoidHonor player now also shows in the middle of the screen with the warning sound (chat lines from Void addons sit in VoidChat's Void tab, where it went unseen).
+- Deaths carry when they happened, so two deaths to the same player a minute apart count as two.
+- Void hub: a page's tabs always fit the window (VoidHonor's ran out on the right).
+
 ## 0.4.1 — 2026-12-30
 
 - **Help layer hopping only while you're AFK:** a new switch right under Help Void layer hopping, for players who only want to help while away (WoW Forever). Also in VoidHonor's Settings.

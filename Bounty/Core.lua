@@ -230,6 +230,16 @@ end
 
 -- Tracked players: a sighting anywhere (yours or another VoidBounty player's) alerts you.
 local trackAt = {}
+-- an alert you must not miss (12-31): also in the middle of the screen, like a raid warning (chat lines from Void addons
+-- sit in VoidChat's own Void tab, where a tracked player spotted far away went unseen)
+function ns.ScreenAlert(text)
+    if type(text) ~= "string" then return end
+    local info = _G.ChatTypeInfo and _G.ChatTypeInfo.RAID_WARNING or { r = 1, g = 0.3, b = 0.1 }
+    local U = _G.RaidWarningUtil
+    if U and U.AddMessage then pcall(U.AddMessage, text, info)   -- (RaidNotice_AddMessage is only a deprecation shim now)
+    elseif _G.RaidNotice_AddMessage and _G.RaidWarningFrame then pcall(_G.RaidNotice_AddMessage, _G.RaidWarningFrame, text, info) end
+end
+
 function ns.TrackHit(guid, by, whereText)
     local tr = ns.char().track
     if not (tr and tr[guid]) then return end
@@ -237,8 +247,10 @@ function ns.TrackHit(guid, by, whereText)
     trackAt[guid] = GetTime()
     local e = ns.db().seen[guid] or {}
     ns.Log("tracked", ("%s %s %s"):format(e.name or "?", by and ("seen by a VoidHonor player in") or "near you in", whereText or "?"))
-    ns.say(("|cffffd200Tracked|r |cffff5555%s|r %s%s."):format(e.name or "?", by and ("seen by " .. by .. " in ") or "is near you · ",
-        whereText or "?"))
+    local line = ("|cffffd200Tracked|r |cffff5555%s|r %s%s."):format(e.name or "?", by and ("seen by " .. by .. " in ") or "is near you · ",
+        whereText or "?")
+    ns.say(line)
+    ns.ScreenAlert(line)
     if ns.char().sound then PlaySound(SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959, "Master") end
 end
 

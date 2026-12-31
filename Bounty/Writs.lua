@@ -106,8 +106,48 @@ local function mapID(v)
     return 0
 end
 
+-- Passing on (12-30): VoidNet is one big channel and a message goes to a few players only, so a VoidHonor client that
+-- gets a sighting / death first-hand passes it on ONCE ("s" / "d": the same fields + the reporter's fingerprint + when),
+-- if its own player shares that kind. Passed-on messages aren't passed on again; the fingerprint (never the name) makes a
+-- report count once however it arrives.
+local function fp(name)
+    local h, s = 0, tostring(name or ""):lower()
+    for i = 1, #s do h = (h * 31 + s:byte(i)) % 16777213 end
+    return ("%06x"):format(h)
+end
+ns.ReporterFP = fp
+local RELAY_FRESH, RELAY_PER_MIN = 600, 6
+local relayedKeys, relayedN = {}, 0
+local relayMinute, relayCount = 0, 0
+-- (each client stamps its own time, so a report seen near a minute's edge may sit in the next minute for another
+-- client: the neighbouring minutes count as the same report; Codex Astra 12-31)
+local function firstTime(kind, guid, who, t, exact)
+    local base = kind .. guid .. who
+    if exact then   -- the report's own time: that exact event (a death carries it since 12-31)
+        local k = base .. "@" .. t
+        if relayedKeys[k] then return false end
+        relayedKeys[k], relayedN = true, relayedN + 1
+        if relayedN > 3000 then relayedKeys, relayedN = { [k] = true }, 1 end
+        return true
+    end
+    local m = math.floor(t / 60)
+    if relayedKeys[base .. m] or relayedKeys[base .. (m - 1)] or relayedKeys[base .. (m + 1)] then return false end
+    local k = base .. m
+    relayedKeys[k], relayedN = true, relayedN + 1
+    if relayedN > 3000 then relayedKeys, relayedN = { [k] = true }, 1 end
+    return true
+end
+local function passOn(msg)
+    local m = math.floor(time() / 60)
+    if m ~= relayMinute then relayMinute, relayCount = m, 0 end
+    if relayCount >= RELAY_PER_MIN then return end
+    relayCount = relayCount + 1
+    if msg then B.Send(msg) end
+end
+ns.RelayFirstTime = firstTime
+
 local alertAt = {}
-B.On("S", function(f, sender)
+local function applySighting(f, sender)
     local guid, name, lvl, cls, map, guild = f[2], B.CleanName(f[3]), tonumber(f[4]), f[5], mapID(f[6]), f[7]
     if not (B.IsGUID(guid) and name and lvl and lvl >= 0 and lvl <= 80) then return end
     if cls ~= "" and not ns.CLASSES[cls] then return end
@@ -137,10 +177,29 @@ B.On("S", function(f, sender)
         m.lastSeen, m.lastWhere = time(), (info and info.name or m.lastWhere)
         if not alertAt[guid] or time() - alertAt[guid] > 300 then
             alertAt[guid] = time()
-            ns.say(("|cffff5555%s|r (Marked) seen by %s in %s."):format(m.name, sender, info and info.name or "?"))
+            local line = ("|cffff5555%s|r (Marked) seen by %s in %s."):format(m.name, sender, info and info.name or "?")
+            ns.say(line)
+            if ns.ScreenAlert then ns.ScreenAlert(line) end
+            if ns.char().sound then PlaySound(SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959, "Master") end
         end
     end
     changed(fresh and "seen" or "seen2")
+    return true
+end
+
+B.On("S", function(f, sender)
+    if not B.IsGUID(f[2]) or not firstTime("S", f[2], fp(sender), time()) then return end
+    if applySighting(f, sender) and ns.char().shareSeen ~= false and not ns.InBattle() then
+        passOn(B.Pack("s", f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], fp(sender), time()))
+    end
+end)
+-- a sighting passed on: shown as seen by another Void player (whose name we never get)
+B.On("s", function(f)
+    local who, t = f[10], tonumber(f[11])
+    if not (B.IsGUID(f[2]) and type(who) == "string" and who:match("^%x%x%x%x%x%x$") and t) then return end
+    if t < time() - RELAY_FRESH or t > time() + 60 then return end
+    if not firstTime("S", f[2], who, t) then return end
+    applySighting(f, "another Void player")
 end)
 
 ----------------------------------------------------------------------
@@ -408,6 +467,7 @@ do
     tf:RegisterEvent("PLAYER_LOGIN")
     tf:SetScript("OnEvent", function() ns.NotoTrim() end)
 end
+local deathRelayMinute, deathRelayCount = 0, 0
 local function notoAdd(guid, name, cls, lvl, map, t, from)
     local key = guid .. "|" .. (from or "?") .. "@" .. math.floor(t / 20)
     if dedupe[key] then return end
@@ -432,17 +492,57 @@ function ns.OnDeathBy(guid, e)
     local map = C_Map.GetBestMapForUnit("player") or 0
     notoAdd(guid, e and e.name, e and e.class or "", e and e.level, map, time(), "me")
     if ns.char().shareDeaths ~= false and not ns.InBattle() and e and e.name then
-        B.Send(B.Pack("D", guid, e.name, e.level or 0, e.class or "", map))
+        B.Send(B.Pack("D", guid, e.name, e.level or 0, e.class or "", map, time()))   -- (when it happened: one death, one count)
     end
     changed("noto")
 end
 
-B.On("D", function(f, sender)
+local function applyDeath(f, who, t)
     local guid, name, lvl, cls, map = f[2], B.CleanName(f[3]), tonumber(f[4]), f[5], mapID(f[6])
     if not (B.IsGUID(guid) and name and lvl and lvl >= 0 and lvl <= 80) then return end
     if cls ~= "" and not ns.CLASSES[cls] then return end
-    notoAdd(guid, name, cls, lvl, map, time(), sender)
+    notoAdd(guid, name, cls, lvl, map, t, who)
     changed("noto")
+    return true
+end
+-- the death's own time (field 7, sent since 12-31; older clients don't: then the minute you heard it). With it, the
+-- duplicate check knows THAT death: two deaths a minute apart are two (Codex Sol 12-31: corpse camping undercounted)
+local function deathTime(v)
+    local t = tonumber(v)
+    if t and t == math.floor(t) and t > time() - 600 and t <= time() + 60 then return t end
+end
+B.On("D", function(f, sender)
+    local who = ns.ReporterFP(sender)
+    local exact = deathTime(f[7])
+    local t = exact or time()
+    if not B.IsGUID(f[2]) or not ns.RelayFirstTime("D", f[2], who, t, exact ~= nil) then return end
+    if applyDeath(f, who, t) and ns.char().shareDeaths ~= false and not ns.InBattle() then
+        local m = math.floor(t / 60)
+        if m ~= deathRelayMinute then deathRelayMinute, deathRelayCount = m, 0 end
+        if deathRelayCount < 6 then
+            deathRelayCount = deathRelayCount + 1
+            B.Send(B.Pack("d", f[2], f[3], f[4], f[5], f[6], who, t, exact and 1 or 0))
+        end
+    end
+end)
+-- a death passed on (12-30): counts toward Most wanted once, however many players pass it on
+-- passed-on deaths counted from one sender: a few per 10 minutes (Codex Sol 12-31: a sender could vary the fingerprint
+-- to make one death look like many reporters')
+local dFrom = {}
+B.On("d", function(f, sender)
+    local who, t = f[7], tonumber(f[8])
+    if not (B.IsGUID(f[2]) and type(who) == "string" and who:match("^%x%x%x%x%x%x$") and t) then return end
+    if t < time() - 600 or t > time() + 60 then return end
+    if not ns.RelayFirstTime("D", f[2], who, t, f[9] == "1") then return end
+    local r = dFrom[sender]
+    if not r or time() - r.t > 600 then r = { t = time(), n = 0 }; dFrom[sender] = r end
+    if r.n >= 4 then return end
+    r.n = r.n + 1
+    -- your own death coming back passed on: already counted (OnDeathBy); recognised by your own network name's
+    -- fingerprint, the one other clients compute (a map-and-minute guess dropped other players' real deaths: Codex)
+    local mine = ns.MyNetName and ns.MyNetName()
+    if mine and who == fp(B.CleanName(mine) or mine) then return end
+    applyDeath(f, who, t)
 end)
 
 local TIERS = { { 11, "Dread", "ff3333" }, { 6, "Feared", "ff7733" }, { 3, "Dangerous", "ffbb33" }, { 1, "Known", "cccc88" } }

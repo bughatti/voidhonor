@@ -175,8 +175,14 @@ local function transport(msg, to, first)
         table.insert(queue, first and 1 or #queue + 1, { msg = msg, to = to, keep = first or nil })
     else
         local picks, used = {}, {}
+        -- the VoidHonor players we know first, every one up to SPREAD (12-31: "Who runs VoidHonor" below), then the network's picks
+        for _, name in ipairs(ns.KnownHonor and ns.KnownHonor() or {}) do
+            if #picks >= SPREAD then break end
+            if not hostile[name] and net:Reachable(name) then picks[#picks + 1] = name; used[name] = true end
+        end
         for _, name in ipairs(net:Pick(SPREAD)) do
-            if not hostile[name] then picks[#picks + 1] = name; used[name] = true end
+            if #picks >= SPREAD then break end
+            if not hostile[name] and not used[name] then picks[#picks + 1] = name; used[name] = true end
         end
         for _, name in ipairs(extras(SPREAD - #picks, used)) do picks[#picks + 1] = name end
         if #picks == 0 then return false end
@@ -427,7 +433,74 @@ ns.Bus.On("M", function(f, sender)    -- "we moved to backup s of hour h"
     switchTo(curHour, s)
 end)
 
+----------------------------------------------------------------------
+-- Who runs VoidHonor (12-31). On the one shared Void channel a player knows only the VoidHonor players among its few
+-- dozen swarm contacts, so two of them could sit side by side and never hear each other (live 12-30: the rogue knew 1, the
+-- mage 5, neither the other). VoidHonor players who share swap the names of the VoidHonor players they know ("K", every
+-- 5 minutes and once in answer); a name told counts as a VoidHonor player for 15 minutes, and every message goes to the
+-- known VoidHonor players first (there are few: one message reaches them all), the rest of SPREAD to other members.
+----------------------------------------------------------------------
+-- A name told is only a CANDIDATE: it gets one "are you VoidHonor?" (O; at most 6 every 5 minutes, each name once per
+-- 15 minutes) and counts once it answers (any accepted message puts it in peers). Only players heard from directly are
+-- passed on, so hearsay never keeps an offline or made-up name alive (Codex Sol 12-31).
+local told, TOLD_FRESH, KNOWN_MAX = {}, 900, 40
+local pingedAt, pingWindow, pingCount = {}, 0, 0
+local function knownHonor()
+    local now, out, have = time(), {}, {}
+    for n, t in pairs(peers) do
+        if now - t < PEER_FRESH and n ~= me and not have[n] and not hostile[n] then have[n] = true; out[#out + 1] = n end
+    end
+    return out
+end
+local function pingCandidate(name)
+    local now = time()
+    if peers[name] and now - peers[name] < PEER_FRESH then return end   -- already known
+    if pingedAt[name] and now - pingedAt[name] < TOLD_FRESH then return end
+    if now - pingWindow >= 300 then pingWindow = now; pingCount = 0 end
+    if pingCount >= 6 then return end
+    pingCount = pingCount + 1
+    pingedAt[name] = now
+    sendTo(name, "O", tostring(now % 100000))
+end
+ns.KnownHonor = knownHonor
+local function sharingOn() local c = ns.char and ns.char(); return c and (c.shareSeen == true or c.shareDeaths == true) or false end
+local function namesLine()
+    local parts, len = { "K" }, 1
+    for _, n in ipairs(knownHonor()) do
+        if len + #n + 1 > 240 then break end
+        parts[#parts + 1] = n; len = len + #n + 1
+    end
+    return ns.Bus.Pack(unpack(parts))
+end
+local toldTo = {}
+local function tellNames(to)
+    if not sharingOn() then return end
+    local msg = namesLine()
+    if not msg then return end
+    if to then toldTo[to] = time(); transport(msg, to) return end
+    -- the known ones, else (nobody yet) a few members the network thinks run VoidHonor
+    local list = knownHonor()
+    if #list == 0 and net then list = net:Pick(6) end
+    for i = 1, math.min(#list, 6) do toldTo[list[i]] = time(); transport(msg, list[i]) end
+end
+ns.Bus.On("K", function(f, sender)
+    if hostile[sender] then return end
+    local now, n = time(), 0
+    for i = 2, #f do
+        local name = ns.Bus.CleanName(f[i])
+        if name and name ~= me and not hostile[name] and n < KNOWN_MAX then
+            told[name] = now; n = n + 1
+            pingCandidate(name)   -- counts only once it answers
+        end
+    end
+    for k, t in pairs(told) do if now - t >= TOLD_FRESH then told[k] = nil end end
+    -- answer once in a while with ours: two players who just met learn each other's lists
+    if not toldTo[sender] or now - toldTo[sender] > 300 then tellNames(sender) end
+end)
+ns.TellNames = tellNames
+
 function ns.NetOthers() return net and net:Others() end
+function ns.MyNetName() return me or (Net.Me and Net.Me()) end   -- (Writs.lua: your own passed-on death comes back)
 function ns.NetReport()
     if vnMode and net then
         local o = net:Others()
@@ -506,6 +579,8 @@ f:SetScript("OnEvent", function(_, ev, prefix, msg, dist, sender, a5, _, _, _, a
                 end)
             end)
             C_Timer.NewTicker(300, function() net:RequestRoster(false); publish() end)
+            C_Timer.After(40, function() tellNames() end)            -- (who runs VoidHonor: see above)
+            C_Timer.NewTicker(300, function() tellNames() end)
             if _G.VoidPresence then _G.VoidPresence:Listen(function() net:RequestRoster(true); publish() end) end
             C_Timer.NewTicker(60, function() if net:Day() then CHANNEL = net:Channel(); publish() end end)
             return
