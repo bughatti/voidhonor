@@ -3,7 +3,7 @@
 --   Layers   your layer, players seen, same layer elsewhere, group / world-refresh warnings,
 --            other layers you can hop to (with their rares), rares on your layer, Group hop /
 --            Fresh layer / Refresh, the status line
---   Settings the five options behind VoidLayer's gear
+--   Settings the options behind VoidLayer's gear
 -- Data: VoidLayerCore (shared by every Void addon) + VoidLayerHub (VoidLayer/UI.lua's own helpers).
 ----------------------------------------------------------------------
 local ns = _G.VoidHubWin
@@ -269,13 +269,15 @@ local function Build(host)
     return P
 end
 
--- the five options behind VoidLayer's gear
+-- the options behind VoidLayer's gear
 local function SettingsBuild(host)
     local function C(m) return function(...) local c = core(); if c and c[m] then return c[m](c, ...) end end end
     return K.SettingsPage(host, {
         { title = "Layers", items = {
             { "check", "Help others change layer", C("HostingOn"), C("SetHosting"),
               "When a Void player on your layer asks, you send them a quick group invite; the group ends on its own after 3 minutes. Only while you're solo, out of combat and outside dungeons, at most once every 2 minutes. Every hop works because someone helps." },
+            { "check", "Help only while I'm away (AFK)", C("HostAfkOnly"), C("SetHostAfkOnly"),
+              "Help others change layer only while you're away (AFK). Off: whenever you're solo and out of combat. Hosting from a Group Finder listing follows it too." },
             { "check", "Host from my Group Finder listing", C("FinderOn"), C("SetFinder"),
               "Post a Group Finder listing (Custom, a note with the word \"layer\"). While it's up, anyone who whispers you inv, layer or swap, or clicks Group Invite on it, gets an invite onto your layer: no addon needed on their side. Same limits as helping. Friends' and guildmates' invites are never touched." },
             { "check", "Rare alerts", C("PopupsOn"), C("SetPopups"),

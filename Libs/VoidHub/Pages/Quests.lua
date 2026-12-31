@@ -822,6 +822,7 @@ local function SettingsBuild(host)
         }
         local LH = rawget(_G, "VoidLayerHelp")
         if LH and rawget(_G, "VoidLayerCore") then share[#share + 1] = { "check", LH.LABEL, LH.On, LH.Set, LH.TIP } end
+        if LH and LH.AfkOn and rawget(_G, "VoidLayerCore") then share[#share + 1] = { "check", "Help only while I'm away (AFK)", LH.AfkOn, LH.SetAfk, "Help others change layer only while you're away (AFK). Off: whenever you're solo and out of combat." } end
     end
     local blocks = {
         { title = "Hands-free (auto)", items = {

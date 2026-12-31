@@ -1,5 +1,10 @@
 # VoidHonor Changelog
 
+## 0.4.1 — 2026-12-30
+
+- **Help layer hopping only while you're AFK:** a new switch right under Help Void layer hopping, for players who only want to help while away (WoW Forever). Also in VoidHonor's Settings.
+- Void minimap button: each addon is listed once, named by what's inside it, and the list of Void addons says which addon each merged one lives in now.
+
 ## 0.4.0 — 2026-12-30
 
 - **Use only the parts you want.** VoidHonor's Parts page (Void hub) has two checkboxes: **PvP** (your rank and cap, did it count, the battleground box and timers, the Honor shop, PvP quests) and **Bounties** (world PvP: enemies nearby, who killed you, blood debts and sightings). A part you switch off runs nothing at all: no box, no tracking, no network. A change takes a reload; its settings are kept.

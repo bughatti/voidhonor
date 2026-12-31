@@ -881,6 +881,7 @@ local function buildSettings(parent)
         { "shareDeaths", "Share my deaths (notoriety)", "When an enemy player kills you, your side hears \"killed by X\". That builds Most wanted. Your own name isn't stored by anyone." },
         -- "Help others change layer": ONE switch for every Void addon (LayerHelp.lua), not a per-character key here
         (rawget(_G, "VoidLayerHelp") and rawget(_G, "VoidLayerCore")) and { "layerHelp", VoidLayerHelp.LABEL, VoidLayerHelp.TIP, true, VoidLayerHelp } or nil,
+        (rawget(_G, "VoidLayerHelp") and rawget(_G, "VoidLayerCore") and VoidLayerHelp.AfkOn) and { "layerHelpAfk", "Help only while I'm away (AFK)", "Help others change layer only while you're away (AFK). Off: whenever you're solo and out of combat.", false, { On = VoidLayerHelp.AfkOn, Set = VoidLayerHelp.SetAfk } } or nil,
     }
     do   -- drop the nil hole (autolog when writs are off)
         local packed = {}
@@ -1159,6 +1160,7 @@ _G.VoidBountyHub = {
         o[#o + 1] = { "shareSeen", "Share my sightings with my side", "Enemy players you see are sent to other VoidHonor players of your faction (name, level, class, zone and a rough area, never a live position)." }
         o[#o + 1] = { "shareDeaths", "Share my deaths (notoriety)", "When an enemy player kills you, your side hears \"killed by X\". That builds Most wanted. Your own name isn't stored by anyone." }
         if rawget(_G, "VoidLayerHelp") and rawget(_G, "VoidLayerCore") then o[#o + 1] = { "layerHelp", VoidLayerHelp.LABEL, VoidLayerHelp.TIP, true, VoidLayerHelp } end
+        if rawget(_G, "VoidLayerHelp") and rawget(_G, "VoidLayerCore") and VoidLayerHelp.AfkOn then o[#o + 1] = { "layerHelpAfk", "Help only while I'm away (AFK)", "Help others change layer only while you're away (AFK). Off: whenever you're solo and out of combat.", false, { On = VoidLayerHelp.AfkOn, Set = VoidLayerHelp.SetAfk } } end
         return o
     end,
     -- "Danger here" (the window's left column) and the network line
