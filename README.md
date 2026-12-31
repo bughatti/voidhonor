@@ -61,6 +61,8 @@ Coming from VoidBounty? Keep it installed until each of your characters has logg
 ## Open it
 Use the VoidHub button, or type `/vhonor`. VoidHonor's pages are in the VoidHub window, under PvP and groups.
 
+**Use only what you want:** the Parts page has two checkboxes, **PvP** (rank, battlegrounds, the Honor shop, PvP quests) and **Bounties** (world PvP). A part you switch off runs nothing at all. A fresh install starts with both off.
+
 Light on your game: no combat log. Rank and battlegrounds are read only when the game reports a change. Your sightings and deaths stay on your computer unless you choose to share them with your side (Settings), and your battlegrounds stay on it unless you tick Share my battlegrounds.
 
 ## Credits

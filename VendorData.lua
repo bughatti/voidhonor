@@ -3,6 +3,7 @@
 -- the Honor prices are learned in game when a vendor is opened (Shop.lua).
 -- { name, title, uiMapID, x, y (0..10000), side H / A / AH, items = { itemID, name } ... }
 local _, ns = ...
+if ns.pvpOff == true then return end   -- VoidHonor Parts.lua: the PvP part is off
 if (select(4, GetBuildInfo()) or 0) >= 100000 then return end
 
 ns.PVP_VENDORS = {

@@ -15,6 +15,7 @@
 -- with the slot, the cost and the vendor.
 ----------------------------------------------------------------------
 local ADDON, ns = ...
+if ns.pvpOff == true then return end   -- VoidHonor Parts.lua: the PvP part is off
 local H = _G.VoidHonorHub
 if not H then return end
 

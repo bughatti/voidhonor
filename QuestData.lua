@@ -5,6 +5,7 @@
 -- { title, group, side H / A / "", ids = {...}, flags (r repeatable, d daily), reps = {[faction] = amount},
 --   need = "faction:raw standing", reward, items, giver, turnin, m, x, y (giver spot), tm, tx, ty (turn-in) }
 local _, ns = ...
+if ns.pvpOff == true then return end   -- VoidHonor Parts.lua: the PvP part is off
 if (select(4, GetBuildInfo()) or 0) >= 100000 then return end
 
 ns.PVP_QUESTS = {

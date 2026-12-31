@@ -93,12 +93,14 @@ local function inZone(map, zone)
     end
     return false
 end
--- WoW Forever inside VoidMap: the GPS's full zeppelin list (VoidMap/GPS/Places.lua ns.ZEPPELINS, x / y x100) when the GPS
--- part has loaded it, so VoidMap keeps ONE copy (merge stage 4, 12-26); the hand list above stays for addons without it.
+-- WoW Forever inside VoidMap: the full zeppelin list (VoidMap/Data/Places.lua ns.ZEPPELINS, x / y x100; in the data layer
+-- since 12-28, the GPS's own table before) when it's loaded, so VoidMap keeps ONE copy (merge stage 4, 12-26); the hand list
+-- above stays for addons without it.
 local gpsPortals
 local function portals()
-    local G = (select(4, GetBuildInfo()) or 0) < 100000 and rawget(ns, "GPS")
-    local Z = type(G) == "table" and rawget(G, "ZEPPELINS")
+    local forever = (select(4, GetBuildInfo()) or 0) < 100000
+    local G = forever and rawget(ns, "GPS")
+    local Z = forever and (rawget(ns, "ZEPPELINS") or (type(G) == "table" and rawget(G, "ZEPPELINS")))
     if type(Z) ~= "table" or #Z == 0 then return PORTALS end
     if not gpsPortals then
         gpsPortals = {}

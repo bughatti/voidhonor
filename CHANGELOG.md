@@ -1,5 +1,11 @@
 # VoidHonor Changelog
 
+## 0.4.0 — 2026-12-30
+
+- **Use only the parts you want.** VoidHonor's Parts page (Void hub) has two checkboxes: **PvP** (your rank and cap, did it count, the battleground box and timers, the Honor shop, PvP quests) and **Bounties** (world PvP: enemies nearby, who killed you, blood debts and sightings). A part you switch off runs nothing at all: no box, no tracking, no network. A change takes a reload; its settings are kept.
+- If you already use VoidHonor, both stay on. A fresh install starts with both off and says where to turn them on.
+- Fixed: the "No player named ... is currently playing" line could show at login on WoW Forever (the Void network's hidden hello to an offline friend); it's hidden again.
+
 ## 0.3.34 — 2026-12-28
 
 - **Resize any Void box: hold Ctrl + Alt and roll the mouse wheel over it.** It grows or shrinks around its middle, keeps its size and its spot after a reload, and comes back to the same place when you shrink it again next to the edge of the screen. The plain mouse wheel stays the camera's.

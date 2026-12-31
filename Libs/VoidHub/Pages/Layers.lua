@@ -55,7 +55,7 @@ local function Update()
     local cur, zone
     if c then cur, zone = c:Here() end
     local forever = h and h.Forever and h.Forever()
-    P.zoneTitle:SetText("|cff00c7ff" .. (h and h.ZoneName(zone) or "?") .. "|r")
+    P.zoneTitle:SetText("|cff8fd6ff" .. (h and h.ZoneName(zone) or "?") .. "|r")
     -- you
     if not forever then
         P.mine:SetText("Layers are a WoW Forever thing.")
@@ -288,10 +288,14 @@ local function SettingsBuild(host)
     }, 380)
 end
 
+-- VoidLayer 0.7 (the VoidLayer grouping, 12-30): Layers, Gathering and Treasures are parts of it. The page shows whenever
+-- VoidLayer is loaded (on retail, or with Layers off, the Parts are still here); the layer sections only while Layers runs.
+local function LP() local m = _G.VoidLayerParts; return (m and m.PARTS and m.PartState) and m or nil end
 ns.RegisterPage("VoidLayer", {
-    available = function() return H() ~= nil end,
+    available = function() return H() ~= nil or LP() ~= nil end,
     sections = {
-        { key = "layers", label = "Layers", build = Build },
-        { key = "settings", label = "Settings", build = SettingsBuild },
+        { key = "parts", label = "Parts", build = function(host) return ns.PartsSection(LP)(host) end, available = function() return LP() ~= nil end },
+        { key = "layers", label = "Layers", build = Build, available = function() return H() ~= nil end },
+        { key = "settings", label = "Settings", build = SettingsBuild, available = function() return H() ~= nil end },
     },
 })

@@ -961,7 +961,7 @@ function VS.Build()
         if S.notary and not (VS.FOUNDERS[S.me] or VS.FRIENDS[S.me]) and not db.keeperNoticed then
             db.keeperNoticed = true
             C_Timer.After(8, function()
-                print("|cff00c7ffVoid network|r: thank you! You've shared a lot with other Void players, so your addon now also helps them find a Void player on another layer of their zone (a few short whispers, never in fights or dungeons). To stop, turn off \"Help others change layer\" in your Void addon's settings.")
+                print("|cff8fd6ffVoid network|r: thank you! You've shared a lot with other Void players, so your addon now also helps them find a Void player on another layer of their zone (a few short whispers, never in fights or dungeons). To stop, turn off \"Help others change layer\" in your Void addon's settings.")
             end)
         end
     end
@@ -1785,9 +1785,12 @@ if not rawget(_G, "VoidNet12Frame") then
             if S then S:OnMessage(a2, a4, a3) end
         end
     end)
-    -- hide our own bounces (only names we whispered in the last VS.HIDE_FOR seconds)
-    if ChatFrame_AddMessageEventFilter then
-        ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(_, _, msg)
+    -- hide our own bounces (only names we whispered in the last VS.HIDE_FOR seconds). ChatFrameUtil first: the old global
+    -- is only Blizzard's deprecation shim, off unless loadDeprecationFallbacks is set, and with it off the filter was never
+    -- added (12-30, the user on the laptop: "every time i log in with the mage ... no player named death bobb")
+    local addFilter = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or ChatFrame_AddMessageEventFilter
+    if addFilter then
+        addFilter("CHAT_MSG_SYSTEM", function(_, _, msg)
             local S = rawget(_G, "VoidNet12Core")
             if S and S.on and S:Ours(msg) then return true end
             return false

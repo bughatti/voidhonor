@@ -62,7 +62,7 @@ _G.VoidPresence = P
 -- fn() runs when the box is turned on (from any addon), so every addon counts now.
 function P:Listen(fn) table.insert(self.listeners, fn) end
 
-local A = { 0, 0.78, 1 }   -- Void cyan
+local A = { 0.56, 0.84, 1 }   -- the Void icy blue
 local box
 
 local function db()

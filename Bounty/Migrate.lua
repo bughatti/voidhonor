@@ -14,7 +14,8 @@
 ----------------------------------------------------------------------
 local ADDON, ns = ...
 
-ns.bountyOff = rawget(_G, "VoidBountyHub") ~= nil and not rawget(_G, "VoidBountyStub")
+if ns.bountyOff == nil then ns.bountyOff = rawget(_G, "VoidBountyHub") ~= nil and not rawget(_G, "VoidBountyStub") end   -- (Parts.lua decides it since 12-30)
+if ns.bountyOff == true then return end   -- VoidHonor Parts.lua: the Bounties part is off, or the full VoidBounty runs it
 
 local function copy(v, seen)
     if type(v) ~= "table" then return v end

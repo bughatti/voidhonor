@@ -11,6 +11,7 @@
 -- plus your battleground marks, the currency most turn-ins take.
 ----------------------------------------------------------------------
 local ADDON, ns = ...
+if ns.pvpOff == true then return end   -- VoidHonor Parts.lua: the PvP part is off
 local H = _G.VoidHonorHub
 if not H then return end
 

@@ -204,10 +204,10 @@ do
                 -- a click flips what's waiting for the fight to end (Astra, 2026-11-07)
                 if want == isOn(e) then
                     afterCombat[e] = nil
-                    print(("|cff00c7ffVoid|r %s: no change."):format(e.label))
+                    print(("|cff8fd6ffVoid|r %s: no change."):format(e.label))
                 else
                     afterCombat[e] = want
-                    print(("|cff00c7ffVoid|r %s: after this fight."):format(e.label))
+                    print(("|cff8fd6ffVoid|r %s: after this fight."):format(e.label))
                 end
                 return
             end
@@ -236,17 +236,17 @@ do
             r.line:SetHeight(1)
             r.line:SetPoint("BOTTOMLEFT", 6, 1)
             r.line:SetPoint("BOTTOMRIGHT", -6, 1)
-            r.line:SetColorTexture(0, 0.78, 1, 0.25)
+            r.line:SetColorTexture(0.56, 0.84, 1, 0.25)
             r.hl = r:CreateTexture(nil, "BACKGROUND")
             r.hl:SetAllPoints()
-            r.hl:SetColorTexture(0, 0.78, 1, 0.12)
+            r.hl:SetColorTexture(0.56, 0.84, 1, 0.12)
             r.hl:Hide()
             r:SetScript("OnEnter", function(self)
                 if self.kind == "group" then return end
                 self.hl:Show()
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 if self.kind == "addon" then
-                    GameTooltip:SetText("|cff00c7ff" .. self.a.name .. "|r")
+                    GameTooltip:SetText("|cff8fd6ff" .. self.a.name .. "|r")
                     GameTooltip:AddLine(self.a.open and "Click to open" or "No window: its switches are below", 1, 1, 1)
                 elseif self.kind == "part" then
                     GameTooltip:SetText(self.p.label, 1, 1, 1)
@@ -366,7 +366,7 @@ do
             if not box then return end
             local a = alpha()
             box:SetBackdropColor(0.05, 0.05, 0.07, a)
-            box:SetBackdropBorderColor(0, 0.78, 1, 0.3 + 0.5 * a)
+            box:SetBackdropBorderColor(0.56, 0.84, 1, 0.3 + 0.5 * a)
             if box.pct then box.pct:SetText(("%d%%"):format(math.floor(a * 100 + 0.5))) end
         end
 
@@ -380,11 +380,11 @@ do
             box:SetClampedToScreen(true)
             box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = VoidPX() })
             box:SetBackdropColor(0.05, 0.05, 0.07, 0.96)
-            box:SetBackdropBorderColor(0, 0.78, 1, 0.7)
+            box:SetBackdropBorderColor(0.56, 0.84, 1, 0.7)
             box:EnableMouse(true)
             local title = box:CreateFontString(nil, "OVERLAY", "GameFontNormal")
             title:SetPoint("TOPLEFT", 10, -8)
-            title:SetText("|cff00c7ffVoid addons|r")
+            title:SetText("|cff8fd6ffVoid addons|r")
             local hint = box:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
             hint:SetPoint("TOPRIGHT", -10, -9)
             hint:SetText("click a name to open")   -- short: a one-column drawer is only 240 wide
@@ -406,7 +406,7 @@ do
             s:SetThumbTexture("Interface\\Buttons\\WHITE8X8")
             local th = s:GetThumbTexture()
             th:SetSize(8, 14)
-            th:SetVertexColor(0, 0.78, 1)
+            th:SetVertexColor(0.56, 0.84, 1)
             box.pct = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             box.pct:SetPoint("LEFT", s, "RIGHT", 8, 0)
             s:SetValue(alpha())
@@ -540,7 +540,7 @@ end
 if _G.__VoidHubLoaded then return end
 _G.__VoidHubLoaded = true
 
-local CYAN_R, CYAN_G, CYAN_B = 0.00, 0.78, 1.00
+local CYAN_R, CYAN_G, CYAN_B = 0.56, 0.84, 1
 local BORDER_TEX = "Interface\\Minimap\\MiniMap-TrackingBorder"
 local hubBtn, popupFrame, infoFrame
 local popupItems = {}
@@ -742,7 +742,7 @@ local function RefreshPopup()
             item:SetScript("OnEnter", function(self)
                 self.hl:Show()
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(("|cff00c7ff%s|r"):format(self._fullName or self._name or "?"))
+                GameTooltip:SetText(("|cff8fd6ff%s|r"):format(self._fullName or self._name or "?"))
                 GameTooltip:AddLine("Click to open", 1, 1, 1)
                 GameTooltip:Show()
             end)
@@ -869,7 +869,7 @@ local function BuildInfoFrame()
     -- Title
     local title = infoFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOP", 0, -10)
-    title:SetText("|cff00c7ffVoid Addons|r")
+    title:SetText("|cff8fd6ffVoid Addons|r")
 
     -- Close button
     local close = CreateFrame("Button", nil, infoFrame, "UIPanelCloseButton")
@@ -910,7 +910,7 @@ local function BuildInfoFrame()
                 local list = byChar[key]
                 table.sort(list)
                 local sub = root:CreateButton(key)
-                sub:CreateButton(("|cff00c7ffAll Void addons (%d)|r"):format(#list), function()
+                sub:CreateButton(("|cff8fd6ffAll Void addons (%d)|r"):format(#list), function()
                     for _, addon in ipairs(list) do reg[addon].copyFrom(key) end
                     ReloadUI()
                 end)
@@ -954,7 +954,7 @@ local function BuildInfoFrame()
 
         local nameFs = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         nameFs:SetPoint("TOPLEFT", 4, -2)
-        nameFs:SetText(("|cff00c7ff%s|r  |cff%s%s|r"):format(
+        nameFs:SetText(("|cff8fd6ff%s|r  |cff%s%s|r"):format(
             info.name,
             installed and "66ff66" or "888888",
             installed and "[installed]" or "[not installed]"
@@ -1030,7 +1030,7 @@ local function CreateHubButton()
     end)
     hubBtn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:SetText("|cff00c7ffVoidHub|r")
+        GameTooltip:SetText("|cff8fd6ffVoidHub|r")
         GameTooltip:AddLine("Left-click: open Void addons", 1, 1, 1)
         if _G.VoidHub_Toggle then
             GameTooltip:AddLine("Right-click: the VoidHub window (every Void addon in one place)", 1, 1, 1)
@@ -1116,21 +1116,21 @@ SlashCmdList["VOIDHUB"] = function(msg)
         VoidHubCharDB.showSatellites = not VoidHubCharDB.showSatellites
         if VoidHubCharDB.showSatellites then
             ShowSatellites()
-            print("|cff00c7ff[VoidHub]|r Individual minimap icons |cff66ff66shown|r.")
+            print("|cff8fd6ff[VoidHub]|r Individual minimap icons |cff66ff66shown|r.")
         else
             HideSatellites()
-            print("|cff00c7ff[VoidHub]|r Individual minimap icons |cffff9933hidden|r — use the hub.")
+            print("|cff8fd6ff[VoidHub]|r Individual minimap icons |cffff9933hidden|r — use the hub.")
         end
     elseif msg == "info" or msg == "i" then
         ToggleInfo()
     elseif msg == "" and _G.VoidHub_Toggle then
         _G.VoidHub_Toggle()   -- the VoidHub window
     elseif msg == "" or msg == "help" then
-        print("|cff00c7ff[VoidHub]|r Commands:")
-        print("  |cff00c7ff/vhub|r — open the VoidHub window (every Void addon in one place)")
-        print("  |cff00c7ff/vhub help|r — show this help")
-        print("  |cff00c7ff/vhub satellites|r — toggle individual minimap icons")
-        print("  |cff00c7ff/vhub info|r — open the Void Addons info panel")
+        print("|cff8fd6ff[VoidHub]|r Commands:")
+        print("  |cff8fd6ff/vhub|r — open the VoidHub window (every Void addon in one place)")
+        print("  |cff8fd6ff/vhub help|r — show this help")
+        print("  |cff8fd6ff/vhub satellites|r — toggle individual minimap icons")
+        print("  |cff8fd6ff/vhub info|r — open the Void Addons info panel")
     end
 end
 

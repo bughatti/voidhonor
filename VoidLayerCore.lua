@@ -103,7 +103,7 @@ function ns.LayerCoreBuild(owner)
     local LATE_JOIN     = 120     -- a guest who accepts after that is still looked after
 
     local function S() local t = owner.settings and owner.settings(); return type(t) == "table" and t or {} end
-    local function say(msg) print(("|cff00c7ff%s|r: %s"):format(LABEL, msg)) end
+    local function say(msg) print(("|cff8fd6ff%s|r: %s"):format(LABEL, msg)) end
     local function now() return GetTime() end
     local function secret(v) return issecretvalue and issecretvalue(v) end
     local function validPair(p) return type(p) == "string" and #p <= 20 and p:match("^%d+%-%d+$") ~= nil end
@@ -2925,7 +2925,7 @@ elect:SetScript("OnEvent", function(self)
         _G.VoidLayerCore = core
         for _, fn in ipairs(reg.ready or {}) do pcall(fn, core) end
     else
-        print("|cff00c7ffVoid layers|r: couldn't start: " .. tostring(core))
+        print("|cff8fd6ffVoid layers|r: couldn't start: " .. tostring(core))
     end
 end)
 

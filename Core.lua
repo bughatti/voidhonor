@@ -16,7 +16,8 @@
 -- Light by design: no combat log, no timers that poll. Everything is read when an event says something changed
 -- (one read per burst), and the hub page reads on show.
 ----------------------------------------------------------------------
-local ADDON = ...
+local ADDON, ns = ...
+if ns.pvpOff == true then return end   -- VoidHonor Parts.lua: the PvP part is off
 local H = {}
 _G.VoidHonorHub = H
 
