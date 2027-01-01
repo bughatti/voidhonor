@@ -160,20 +160,19 @@ end
 -- time runs out. Done: dark, with how it ended ("taken" / "held"), for DONE_SECS.
 ----------------------------------------------------------------------
 local COLS, PILL_H, PILL_GAP = 3, 20, 4
-local BUBBLE = { bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-    edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } }
+local K = ns.Kit   -- the Void look: each bubble is the kit's rounded box (2027-01-01)
 local holder = nil
 local function row(i)
     local r = rows[i]
     if r then return r end
     -- an action button running a macro: the click is the player typing the line (set in PreClick, out of combat)
-    r = CreateFrame("Button", nil, holder, "InsecureActionButtonTemplate,BackdropTemplate")
+    r = CreateFrame("Button", nil, holder, "InsecureActionButtonTemplate")
     r:SetHeight(PILL_H)
     r:RegisterForClicks("AnyUp")
     r:SetAttribute("type", "macro")
     -- WoW Forever turns ActionButtonUseKeyDown on by default: an up-click alone would run nothing (Sol)
     r:SetAttribute("useOnKeyDown", false)
-    if r.SetBackdrop then r:SetBackdrop(BUBBLE) end
+    K.Box(r, K.CARD, K.EDGE, 8)
     r.fill = r:CreateTexture(nil, "BORDER")
     r.fill:SetPoint("TOPLEFT", 3, -3); r.fill:SetPoint("BOTTOMLEFT", 3, 3)
     r.label = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -266,15 +265,15 @@ function T.Draw()
         local inner = math.max(1, pw - 6)
         if t.done then
             -- done: dark, and how it ended
-            if r.SetBackdropColor then r:SetBackdropColor(0.03, 0.03, 0.04, 0.95); r:SetBackdropBorderColor(0.25, 0.25, 0.28, 1) end
-            r.fill:SetColorTexture(0.10, 0.10, 0.12, 1)
+            K.Recolor(r, K.FIELD, K.EDGE)
+            r.fill:SetColorTexture(K.ROW[1], K.ROW[2], K.ROW[3], 1)
             r.fill:SetWidth(inner)
             r.label:SetText("|cff8c8c9e" .. t.short .. "|r")
             r.time:SetText((t.result == "taken" or t.result == "burned") and ("|cff%s%s|r"):format(t.side == "H" and "b36b62" or "6b86b3", t.result)
                 or t.result == "held" and ("|cff%s%s|r"):format(t.heldBy == "H" and "b36b62" or "6b86b3", "held")
                 or "|cff6c6c78over|r")
         else
-            if r.SetBackdropColor then r:SetBackdropColor(0.05, 0.05, 0.07, 0.92); r:SetBackdropBorderColor(c[1], c[2], c[3], 0.9) end
+            K.Recolor(r, K.CARD, c)   -- the rim in the side's colour (data colour)
             if t.ends then
                 local left = math.max(0, t.ends - now)
                 r.fill:SetColorTexture(c[1], c[2], c[3], 0.75)

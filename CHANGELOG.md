@@ -1,5 +1,9 @@
 # VoidHonor Changelog
 
+## 0.5.0 — 2027-01-01
+
+- **One look everywhere:** the battleground box and timers, the bounty window, its alert and pickers have the same rounded navy Void look now.
+
 ## 0.4.3 — 2027-01-01
 
 - **Hide the Void hub button if you like:** Alt + click it. To bring it back, type `/vhub button` (on WoW Forever, `/vhub` opens the hub window, which has a Show minimap button switch at the top).

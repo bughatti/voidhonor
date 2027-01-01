@@ -27,12 +27,9 @@ function ns.Who(e)   -- "Warrior 36" in class colour
     return ("|c%s%s %s|r"):format(classColor(e.class), className(e.class), e.level and tostring(e.level) or "??")
 end
 
--- one screen pixel in UI units (borders: never a fixed 1, feedback-pixel-perfect-borders)
-local function px()
-    local s = UIParent and UIParent:GetEffectiveScale()
-    if s and s > 0 and PixelUtil and PixelUtil.GetPixelToUIUnitFactor then return PixelUtil.GetPixelToUIUnitFactor() / s end
-    return 1
-end
+local K = ns.Kit
+local RED = { 1, 0.1, 0.1, 1 }     -- the warning rim (a data colour: danger)
+local CLEAR = { 0, 0, 0, 0 }       -- the rim's own frame has no fill (the box under it does)
 
 -- the red flashing box (the user, 11-11: "can we have it blink in a red flashing box"): it flashes for a
 -- few seconds when an enemy player shows up, and the whole time a player who killed you is near
@@ -41,16 +38,15 @@ local flashUntil = 0
 
 local box
 local function build()
-    local f = CreateFrame("Frame", "VoidBountyAlert", UIParent, "BackdropTemplate")
+    local f = CreateFrame("Frame", "VoidBountyAlert", UIParent)
     f:SetSize(420, 20)
-    -- a dark background (the names stay readable) and a red border on its own layer: only the border
+    -- the kit's floating box (the names stay readable) and a red rim on its own frame: only the rim
     -- flashes (the user, 11-11: "i want a red border, the whole box red kind of interfers with names")
-    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" })
-    f:SetBackdropColor(0.04, 0.02, 0.02, 0.8)
-    f.edge = CreateFrame("Frame", nil, f, "BackdropTemplate")
+    K.Popup(f, 10)
+    f.edge = CreateFrame("Frame", nil, f)
     f.edge:SetAllPoints()
-    f.edge:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 3 * px() })
-    f.edge:SetBackdropBorderColor(1, 0.1, 0.1, 1)
+    f.edge:SetSize(420, 20)
+    K.Box(f.edge, CLEAR, RED, 10)
     f.pulse = f.edge:CreateAnimationGroup()
     f.pulse:SetLooping("BOUNCE")
     local a = f.pulse:CreateAnimation("Alpha")

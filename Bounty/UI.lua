@@ -20,13 +20,9 @@ local ADDON, ns = ...
 if ns.bountyOff then return end   -- the full VoidBounty addon is running its own copy (VoidHonor/Bounty/Migrate.lua)
 if (select(4, GetBuildInfo()) or 0) >= 100000 then return end
 
-local function VoidPX()
-    local s = UIParent and UIParent:GetEffectiveScale()
-    if s and s > 0 and PixelUtil and PixelUtil.GetPixelToUIUnitFactor then return PixelUtil.GetPixelToUIUnitFactor() / s end
-    return 1
-end
-
-local A = { 0, 0.78, 1 }                       -- Void cyan
+-- the Void look (2027-01-01): windows, boxes, buttons and tick boxes come from the kit (VoidKit.lua)
+local K = ns.Kit
+local A = K.A                                   -- icy: headers, the open page
 local W, H = 900, 600   -- 600: two rows of posters + the page buttons under them
 local NAV_W = 130
 local CX = NAV_W + 20                           -- content left
@@ -35,6 +31,9 @@ local ROW_H = 20
 local PARCH = { 0.91, 0.84, 0.66 }             -- poster parchment
 local INK = { 0.23, 0.16, 0.07 }
 local BLOOD = { 0.45, 0.08, 0.04 }
+local POSTER_RIM = { 0.48, 0.35, 0.16, 1 }     -- the poster's brown edge (the poster is parchment: its own data look)
+local REWARD_BG = { 0.85, 0.75, 0.54, 1 }
+local REWARD_RIM = { 0.48, 0.35, 0.16, 0.8 }
 local SIZE_NAME = { S = "small", M = "medium", L = "large" }
 
 local function me() return ns.Me or GetUnitName("player") end
@@ -59,11 +58,14 @@ local function tip(frame, title, body)
     frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
+-- the kit's pill; its words are the button's own font string, so SetText / SetEnabled (greyed words) work as before
 local function button(parent, text, w, h)
-    local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    b:SetSize(w, h or 20)
+    local b = K.Button(parent, text, w)
+    b:SetHeight(h or 20)
+    b:SetFontString(b.text)
+    b:SetNormalFontObject(GameFontHighlightSmall)
+    b:SetDisabledFontObject(GameFontDisableSmall)
     b:SetText(text)
-    b:GetFontString():SetFontObject(GameFontHighlightSmall)
     return b
 end
 
@@ -75,14 +77,6 @@ local function fs(parent, font, w, justify)
     return t
 end
 
-local function box(parent, r, g, b, a, edge)
-    local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = VoidPX() })
-    f:SetBackdropColor(r, g, b, a)
-    local e = edge or A
-    f:SetBackdropBorderColor(e[1], e[2], e[3], e[4] or 0.5)
-    return f
-end
 
 local function header(parent, text)
     local h = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -135,8 +129,7 @@ end
 local function makeRow(parent, w)
     local r = CreateFrame("Frame", nil, parent)
     r:SetSize(w, ROW_H)
-    r.bg = r:CreateTexture(nil, "BACKGROUND")
-    r.bg:SetAllPoints()
+    K.Box(r, K.BG, K.BG, 4)   -- a header row lit (K.SEL), every other row a shade lighter (K.ROW)
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(16, 16)
     r.icon:SetPoint("LEFT", 2, 0)
@@ -160,13 +153,13 @@ local Refresh   -- forward
 local function fillRow(r, item, i, w)
     r:Show()
     if item.head then
-        r.bg:SetColorTexture(A[1], A[2], A[3], 0.10)
+        K.Recolor(r, K.SEL, K.SEL)
         r.text:SetFontObject(GameFontNormalSmall)
         r.text:SetTextColor(A[1], A[2], A[3])
         r.icon:Hide()
         r.text:SetPoint("LEFT", 6, 0)
     else
-        r.bg:SetColorTexture(1, 1, 1, i % 2 == 0 and 0.035 or 0)
+        if i % 2 == 0 then K.Recolor(r, K.ROW, K.ROW) else K.Recolor(r, K.BG, K.BG) end
         r.text:SetFontObject(GameFontHighlightSmall)
         r.text:SetTextColor(1, 1, 1)
         if item.cls ~= nil then classIcon(r.icon, item.cls); r.icon:Show(); r.text:SetPoint("LEFT", 22, 0)
@@ -233,8 +226,9 @@ end
 -- Dialogs: writ size, tribute
 ----------------------------------------------------------------------
 local function dialog(name, w, h)
-    local f = box(UIParent, 0.04, 0.04, 0.07, 0.97)
+    local f = CreateFrame("Frame", nil, UIParent)
     f:SetSize(w, h)
+    K.Window(f, { title = "" })   -- the kit's window: title bar, close cross (f.title, f.close)
     f:SetFrameStrata("DIALOG")
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
@@ -243,10 +237,6 @@ local function dialog(name, w, h)
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
     ns.Move(f, { db = ns.realDB, key = name })   -- kept after a restart (VoidMove.lua)
-    f.title = fs(f, "GameFontNormal"); f.title:SetPoint("TOPLEFT", 10, -8); f.title:SetTextColor(A[1], A[2], A[3])
-    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-    close:SetSize(22, 22); close:SetPoint("TOPRIGHT", 1, 1)
-    close:SetScript("OnClick", function() f:Hide() end)
     _G[name] = f
     table.insert(UISpecialFrames, name)
     f:Hide()
@@ -257,9 +247,9 @@ local win
 local sizer
 local function chooseSize(key, m)
     if not sizer then
-        sizer = dialog("VoidBountySize", 330, 130)
+        sizer = dialog("VoidBountySize", 330, 138)
         sizer.title:SetText("Post a writ")
-        sizer.info = fs(sizer, "GameFontHighlightSmall", 310); sizer.info:SetPoint("TOPLEFT", 10, -30)
+        sizer.info = fs(sizer, "GameFontHighlightSmall", 310); sizer.info:SetPoint("TOPLEFT", 10, -(sizer.top + 6))
         sizer.btns = {}
         for i, s in ipairs({ "S", "M", "L" }) do
             local b = button(sizer, "", 100, 22)
@@ -282,12 +272,12 @@ local pk
 local PK_ROWS = 14
 local function picker(w)
     if not pk then
-        pk = dialog("VoidBountyPicker", 400, 30 + PK_ROWS * 20 + 74)
+        pk = dialog("VoidBountyPicker", 400, 38 + PK_ROWS * 20 + 74)
         pk.rows = {}
         for i = 1, PK_ROWS do
             local r = CreateFrame("Frame", nil, pk)
             r:SetSize(380, 20)
-            r:SetPoint("TOPLEFT", 10, -30 - (i - 1) * 20)
+            r:SetPoint("TOPLEFT", 10, -(pk.top + 6) - (i - 1) * 20)
             r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(16, 16); r.icon:SetPoint("LEFT", 0, 0)
             r.text = fs(r, "GameFontHighlightSmall", 250); r.text:SetPoint("LEFT", 20, 0); r.text:SetWordWrap(false)
             r.plus = button(r, "+", 22, 18); r.plus:SetPoint("RIGHT", 0, 0)
@@ -363,11 +353,9 @@ local board = { sel = nil, page = 1, sort = "reward", zone = false, lvl = false,
 local SORTS = { { "reward", "Biggest reward" }, { "newest", "Newest" }, { "noto", "Most dangerous" }, { "seen", "Seen latest" } }
 
 local function makePoster(parent)
-    local p = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    local p = CreateFrame("Button", nil, parent)
     p:SetSize(POSTER_W, POSTER_H)
-    p:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
-    p:SetBackdropColor(PARCH[1], PARCH[2], PARCH[3], 1)
-    p:SetBackdropBorderColor(0.48, 0.35, 0.16, 1)
+    K.Box(p, PARCH, POSTER_RIM, 8)   -- the kit's rounded box in the poster's parchment; picked = an icy rim
     p.wanted = p:CreateFontString(nil, "OVERLAY")
     p.wanted:SetFont("Fonts\\MORPHEUS.TTF", 20, "")
     p.wanted:SetTextColor(BLOOD[1], BLOOD[2], BLOOD[3])
@@ -393,8 +381,9 @@ local function makePoster(parent)
     p.sub = line(-100, nil, 10)
     p.guild = line(-113, nil, 10)
     p.noto = line(-128, nil, 10)
-    p.reward = box(p, 0.85, 0.75, 0.54, 1, { 0.48, 0.35, 0.16, 0.8 })
+    p.reward = CreateFrame("Frame", nil, p)
     p.reward:SetSize(POSTER_W - 16, 34)
+    K.Box(p.reward, REWARD_BG, REWARD_RIM, 6)
     p.reward:SetPoint("TOP", 0, -143)
     p.rewardText = p.reward:CreateFontString(nil, "OVERLAY")
     p.rewardText:SetFont(STANDARD_TEXT_FONT, 10, "")
@@ -404,10 +393,10 @@ local function makePoster(parent)
     p.seen = line(-181, nil, 10)
     p.seen:SetWordWrap(true)            -- "Last seen 49m ago" / the zone: two short lines, never cut off
     p.seen:SetTextColor(BLOOD[1], BLOOD[2], BLOOD[3])
-    p.act = CreateFrame("Button", nil, p, "BackdropTemplate")
+    p.act = CreateFrame("Button", nil, p)
     p.act:SetSize(POSTER_W - 16, 22)
     p.act:SetPoint("BOTTOM", 0, 8)
-    p.act:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" })
+    K.Box(p.act, BLOOD, BLOOD, 8)   -- a rounded pill, coloured by the writ's state (fillPoster)
     p.act.text = p.act:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     p.act.text:SetPoint("CENTER")
     p.act:SetHighlightTexture("Interface\\Buttons\\WHITE8X8")
@@ -420,9 +409,6 @@ local function makePoster(parent)
     p.stamp:SetShadowColor(1, 1, 1, 0.4)
     p.stamp:SetShadowOffset(1, -1)
     pcall(p.stamp.SetRotation, p.stamp, math.rad(-14))
-    p.selected = p:CreateTexture(nil, "BACKGROUND", nil, -1)
-    p.selected:SetPoint("TOPLEFT", -3, 3); p.selected:SetPoint("BOTTOMRIGHT", 3, -3)
-    p.selected:SetColorTexture(A[1], A[2], A[3], 0.8)
     p:SetHighlightTexture("Interface\\Buttons\\WHITE8X8")
     p:GetHighlightTexture():SetVertexColor(1, 1, 1, 0.06)
     p:Hide()
@@ -461,7 +447,10 @@ local function fillPoster(p, ps)
     elseif ps.mine and n == 1 then label, enabled, r, g, b = "Your writ", false, 0.12, 0.3, 0.5
     elseif mineTaken then label, enabled, r, g, b = "You're hunting", false, 0.15, 0.4, 0.15
     elseif ps.burned and ps.burned >= n then label, enabled, r, g, b = "Poster burned", false, 0.3, 0.3, 0.3 end
-    p.act:SetBackdropColor(r, g, b, 1)
+    local c = p.act.col or {}
+    c[1], c[2], c[3], c[4] = r, g, b, 1
+    p.act.col = c
+    K.Recolor(p.act, c, c)
     p.act.text:SetText(label)
     p.act.text:SetTextColor(0.96, 0.9, 0.77)
     p.act:SetEnabled(enabled)
@@ -472,7 +461,7 @@ local function fillPoster(p, ps)
         Refresh()
     end)
     tip(p.act, label, enabled and "Takes every open writ on this player. Your killing blow, after taking it, outside cities and battlegrounds; your combat log is the proof." or nil)
-    p.selected:SetShown(board.sel == ps.guid)
+    K.Recolor(p, nil, board.sel == ps.guid and A or POSTER_RIM)   -- picked: the icy rim
     p:SetScript("OnClick", function() board.sel = ps.guid; Refresh() end)
     p:Show()
 end
@@ -530,9 +519,10 @@ local function buildBoard(parent)
     b.prev:SetScript("OnClick", function() board.page = board.page - 1; Refresh() end)
     b.next:SetScript("OnClick", function() board.page = board.page + 1; Refresh() end)
     -- detail side
-    local d = box(b, 0.06, 0.06, 0.1, 0.9)
+    local d = CreateFrame("Frame", nil, b)
     d:SetPoint("TOPRIGHT", 0, -28)
     d:SetSize(DETAIL_W, H - 54 - 28)
+    K.Box(d, K.CARD, K.EDGE, 8)
     b.d = d
     d.icon = d:CreateTexture(nil, "ARTWORK"); d.icon:SetSize(36, 36); d.icon:SetPoint("TOPLEFT", 8, -8)
     d.name = fs(d, "GameFontNormal", DETAIL_W - 56); d.name:SetPoint("TOPLEFT", 50, -8); d.name:SetTextColor(1, 0.4, 0.35)
@@ -889,18 +879,17 @@ local function buildSettings(parent)
         OPTS = packed
     end
     for i, o in ipairs(OPTS) do
-        local c = CreateFrame("CheckButton", nil, s, "UICheckButtonTemplate")
-        c:SetSize(24, 24)
-        c:SetPoint("TOPLEFT", 0, -22 - (i - 1) * 46)
-        c.label = fs(c, "GameFontHighlight"); c.label:SetPoint("LEFT", c, "RIGHT", 2, 6); c.label:SetText(o[2])
-        c.desc = fs(c, "GameFontDisableSmall", CW - 40); c.desc:SetPoint("TOPLEFT", c.label, "BOTTOMLEFT", 0, -2); c.desc:SetText(o[3])
-        c:SetScript("OnClick", function(self)
+        local c = K.Check(s, o[2], function(self)
             local on = self:GetChecked() and true or false
             if o[5] then o[5].Set(on) return end   -- the shared layer switch
             ns.char()[o[1]] = on
             if o[1] == "autolog" and on then ns.LogState() end
             ns.RenderAlert()
         end)
+        c:SetPoint("TOPLEFT", 4, -26 - (i - 1) * 46)
+        c.label:SetFontObject(GameFontHighlight)   -- the option's name reads above its small description
+        c:SetHitRectInsets(0, -(c.label:GetStringWidth() + 8), 0, 0)
+        c.desc = fs(c, "GameFontDisableSmall", CW - 40); c.desc:SetPoint("TOPLEFT", c.label, "BOTTOMLEFT", 0, -2); c.desc:SetText(o[3])
         c.key, c.defaultOn, c.shared = o[1], o[4], o[5]
         s.checks[i] = c
     end
@@ -954,8 +943,9 @@ local function buildSoon(parent)
 end
 
 local function build()
-    local f = box(UIParent, 0.03, 0.03, 0.06, 0.96)
+    local f = CreateFrame("Frame", nil, UIParent)
     f:SetSize(W, H)
+    K.Window(f, { title = "VoidHonor  Bounties" })   -- the kit's window: title bar, close cross, hairline (content from 44)
     -- HIGH like the other Void windows: in MEDIUM the docked VoidGPS bar drew over it (2026-11-16)
     f:SetFrameStrata("HIGH")
     f:SetToplevel(true)
@@ -981,32 +971,19 @@ local function build()
     end)
     _G.VoidBountyFrame = f
     table.insert(UISpecialFrames, "VoidBountyFrame")
-    f.title = f:CreateFontString(nil, "OVERLAY")
-    f.title:SetFont("Fonts\\MORPHEUS.TTF", 22, "")
-    f.title:SetTextColor(A[1], A[2], A[3])
-    f.title:SetPoint("TOPLEFT", 12, -8)
-    f.title:SetText("VoidHonor  Bounties")
-    f.net = fs(f, "GameFontDisableSmall", 380); f.net:SetPoint("LEFT", f.title, "RIGHT", 10, -2)
-    f.standing = fs(f, "GameFontHighlightSmall", 320, "RIGHT"); f.standing:SetPoint("TOPRIGHT", -34, -14)
-    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-    close:SetSize(24, 24); close:SetPoint("TOPRIGHT", 2, 2)
-    close:SetScript("OnClick", function() f:Hide() end)
-    local line = f:CreateTexture(nil, "ARTWORK"); line:SetColorTexture(A[1], A[2], A[3], 0.3)
-    line:SetPoint("TOPLEFT", 8, -36); line:SetPoint("TOPRIGHT", -8, -36); line:SetHeight(VoidPX())
+    -- the title only as wide as its words: the network line follows it in the bar
+    f.title:ClearAllPoints(); f.title:SetPoint("TOPLEFT", 12, -10)
+    f.net = fs(f, "GameFontDisableSmall", 380); f.net:SetPoint("LEFT", f.title, "RIGHT", 10, 0)
+    f.standing = fs(f, "GameFontHighlightSmall", 320, "RIGHT"); f.standing:SetPoint("TOPRIGHT", -38, -11)
     -- nav
     NAV = ns.WRITS and NAV_FULL or NAV_SOON
     current = NAV[1][1]
     f.nav = {}
     for i, n in ipairs(NAV) do
-        local b = CreateFrame("Button", nil, f)
-        b:SetSize(NAV_W, 26)
+        local b = K.Tab(f, 26)   -- the kit's tab: the open page lit
         b:SetPoint("TOPLEFT", 8, -44 - (i - 1) * 28)
-        b.bg = b:CreateTexture(nil, "BACKGROUND"); b.bg:SetAllPoints()
-        b.edge = b:CreateTexture(nil, "ARTWORK"); b.edge:SetPoint("TOPLEFT"); b.edge:SetPoint("BOTTOMLEFT"); b.edge:SetWidth(2)
-        b.edge:SetColorTexture(A[1], A[2], A[3], 1)
-        b.text = fs(b, "GameFontHighlight", NAV_W - 12); b.text:SetPoint("LEFT", 10, 0); b.text:SetWordWrap(false)
-        b:SetHighlightTexture("Interface\\Buttons\\WHITE8X8"); b:GetHighlightTexture():SetVertexColor(1, 1, 1, 0.06)
         b.id, b.label = n[1], n[2]
+        b:Set(n[2]); b:SetWidth(NAV_W)
         b:SetScript("OnClick", function() current = n[1]; Refresh() end)
         f.nav[i] = b
     end
@@ -1052,10 +1029,9 @@ Refresh = function()
     local COUNT = { board = open, debts = debts, hunts = hunts }
     for _, b in ipairs(f.nav) do
         local sel = b.id == current
-        b.bg:SetColorTexture(A[1], A[2], A[3], sel and 0.15 or 0)
-        b.edge:SetShown(sel)
         local c = COUNT[b.id]
-        b.text:SetText(b.label .. ((c and c > 0) and ("  |cff%s%d|r"):format(b.id == "debts" and "ff6b6b" or "ffd27a", c) or ""))
+        b:Set(b.label .. ((c and c > 0) and ("  |cff%s%d|r"):format(b.id == "debts" and "ff6b6b" or "ffd27a", c) or ""), nil, sel)
+        b:SetWidth(NAV_W)
         b.text:SetTextColor(sel and 1 or 0.8, sel and 1 or 0.8, sel and 1 or 0.8)
     end
     -- danger here

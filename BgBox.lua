@@ -245,18 +245,9 @@ end
 local pending                          -- a setup that met combat
 local current                          -- the map it is set up for
 
-local function flat(f, r, g, b, a)
-    local t = f:CreateTexture(nil, "BACKGROUND"); t:SetAllPoints(); t:SetColorTexture(r, g, b, a)
-    return t
-end
-local function edge(f)
-    for _, p in ipairs({ { "TOPLEFT", "TOPRIGHT", true }, { "BOTTOMLEFT", "BOTTOMRIGHT", true }, { "TOPLEFT", "BOTTOMLEFT", false }, { "TOPRIGHT", "BOTTOMRIGHT", false } }) do
-        local t = f:CreateTexture(nil, "BORDER")
-        t:SetColorTexture(0, 0.78, 1, 0.45)
-        t:SetPoint(p[1]); t:SetPoint(p[2])
-        if p[3] then t:SetHeight(1) else t:SetWidth(1) end
-    end
-end
+-- the Void look (2027-01-01): the box's parts are the kit's floating boxes, its buttons the kit's rounded pills
+-- (kit textures only on the secure frames: templates, attributes and combat paths unchanged)
+local K = ns.Kit
 
 -- a secure macro button (built out of combat; its text and macro are set at zone-in)
 local made = 0
@@ -266,7 +257,7 @@ local function SecureButton(parent, w)
     -- left click only: a right-click (turning the camera over the box) must not send a call (Codex 2026-11-27)
     b:RegisterForClicks("LeftButtonUp", "LeftButtonDown")
     b:SetSize(w, ROW - 3)
-    b.bg = flat(b, 0.08, 0.09, 0.12, 1)
+    K.Box(b, K.ROW, K.EDGE, 4)   -- recolored by group (GROUP_BG) / voice state: K.Recolor
     b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(0, 0.78, 1, 0.18)
     b.fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); b.fs:SetPoint("CENTER")
     -- its key (Set keys in the gear menu), small in the corner
@@ -309,7 +300,7 @@ local function Build()
 
     strip = CreateFrame("Frame", nil, box)
     strip:SetPoint("TOPLEFT"); strip:SetPoint("TOPRIGHT"); strip:SetHeight(ROW + 6)
-    flat(strip, 0.04, 0.04, 0.07, 0.92); edge(strip)
+    K.Popup(strip, 6)
     titleFS = strip:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     titleFS:SetPoint("LEFT", 8, 0)
     scoreFS = strip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -320,13 +311,13 @@ local function Build()
     calls = CreateFrame("Frame", nil, box, "SecureFrameTemplate")
     calls:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 0, 1); calls:SetPoint("TOPRIGHT", strip, "BOTTOMRIGHT", 0, 1)
     calls:SetHeight(ROW)
-    flat(calls, 0.04, 0.04, 0.07, 0.92); edge(calls)
+    K.Popup(calls, 6)
     calls:Hide()
 
     toggle = CreateFrame("Button", "VoidHonorBgToggle", strip, "SecureHandlerClickTemplate")
     toggle:SetSize(22, ROW - 3)
     toggle:SetPoint("RIGHT", -29, 0)   -- the size grip sits right of it
-    flat(toggle, 0.08, 0.09, 0.12, 1)
+    K.Box(toggle, K.ROW, K.EDGE, 4)
     toggle.fs = toggle:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); toggle.fs:SetPoint("CENTER")
     toggle.fs:SetText("+")
     toggle:SetFrameRef("calls", calls)
@@ -366,7 +357,7 @@ local function Build()
     local grip = CreateFrame("Button", nil, strip)
     grip:SetSize(22, ROW - 3)
     grip:SetPoint("RIGHT", -4, 0)
-    flat(grip, 0.08, 0.09, 0.12, 1)
+    K.Box(grip, K.ROW, K.EDGE, 4)
     grip.icon = grip:CreateTexture(nil, "ARTWORK"); grip.icon:SetSize(14, 14); grip.icon:SetPoint("CENTER")
     grip.icon:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     grip:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
@@ -432,7 +423,7 @@ local function Build()
     prep = CreateFrame("Frame", nil, box, "SecureFrameTemplate")
     prep:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 0, 1); prep:SetPoint("TOPRIGHT", strip, "BOTTOMRIGHT", 0, 1)
     prep:SetHeight(ROW * 4)
-    flat(prep, 0.04, 0.04, 0.07, 0.92); edge(prep)
+    K.Popup(prep, 6)
     prep.head = prep:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     prep.head:SetPoint("TOPLEFT", 8, -6)
     prep.head:SetText("Before the gates open: the plan")
@@ -444,7 +435,9 @@ local function Build()
     bigPlan:SetPoint("BOTTOM", 0, 6)
     bigPlan.fs:SetFontObject("GameFontNormal")
     bigPlan.fs:SetText("Shout the plan")
-    bigPlan.bg:SetColorTexture(0.07, 0.22, 0.09, 1)
+    -- the one main action here: gold, dark words (the kit's GoldButton look on a secure button)
+    K.Recolor(bigPlan, K.GOLD, K.GOLD)
+    bigPlan.fs:SetTextColor(0.1, 0.07, 0.02)
     prep:Hide()
 
     -- base rows: a dot, the name, Inc / Inc 3+ / Help / Safe
@@ -649,7 +642,7 @@ local function UpdateTurnIns()
         -- anchored by its bottom to the box's top: it grows upward and moves nothing else (nothing secure hangs off it)
         turnBar = CreateFrame("Frame", nil, box)
         turnBar:SetPoint("BOTTOMLEFT", box, "TOPLEFT", 0, 2); turnBar:SetPoint("BOTTOMRIGHT", box, "TOPRIGHT", 0, 2)
-        flat(turnBar, 0.04, 0.04, 0.07, 0.85)
+        K.Popup(turnBar, 6)
         turnBar.rows = {}
     end
     -- one row per pile, the first one titled; each row a button (click: the way there)
@@ -919,7 +912,7 @@ local function UpdateAdvice()
         -- above the box like the AV turn-in line (AV never shows this one): grows upward, moves nothing secure
         adviceBar = CreateFrame("Frame", nil, box)
         adviceBar:SetPoint("BOTTOMLEFT", box, "TOPLEFT", 0, 2); adviceBar:SetPoint("BOTTOMRIGHT", box, "TOPRIGHT", 0, 2)
-        flat(adviceBar, 0.04, 0.04, 0.07, 0.85)
+        K.Popup(adviceBar, 6)
         adviceBar.l1 = adviceBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         adviceBar.l1:SetPoint("TOPLEFT", 8, -3); adviceBar.l1:SetPoint("TOPRIGHT", -8, -3); adviceBar.l1:SetJustifyH("LEFT")
         adviceBar.l2 = adviceBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -1037,7 +1030,7 @@ local function SetVc()
     -- for the fight's end (Sol 12-06: joined in combat, it still read "Join VC" until combat ended)
     if macro then
         vcBtn.fs:SetText(label or "Join VC")
-        vcBtn.bg:SetColorTexture(on and 0.07 or 0.08, on and 0.22 or 0.09, on and 0.09 or 0.12, 1)
+        K.Recolor(vcBtn, on and GROUP_BG.t or K.ROW)   -- in it: the team green
         vcBtn.on = on
     end
     if InCombatLockdown() then vcPending = true return end
@@ -1133,8 +1126,7 @@ local function Setup(m)
             b.fs:SetText(label)
             b:SetAttribute("macrotext", macro)
             b.say, b.bindId, b.groupName = say, m.key .. ":" .. c[1], g and GROUP_NAME[g] or nil
-            local bg = GROUP_BG[g] or { 0.08, 0.09, 0.12 }
-            b.bg:SetColorTexture(bg[1], bg[2], bg[3], 1)
+            K.Recolor(b, GROUP_BG[g] or K.ROW)   -- the group's colour (data colour)
             b:Show()
         else
             b:SetAttribute("macrotext", nil)
@@ -1358,7 +1350,7 @@ local function BuildTargetPings()
     fly:SetSize(#TP * (S + GAP), S + 4)
     fly:SetPoint("LEFT", trigger, "RIGHT", 0, 0)
     fly:EnableMouse(true)
-    local bg = fly:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.04, 0.04, 0.07, 0.85)
+    K.Popup(fly, 6)
     fly:Hide()
     for i, d in ipairs(TP) do
         local b = CreateFrame("Button", "VoidHonorTargetPing" .. i, fly, "SecureActionButtonTemplate")
