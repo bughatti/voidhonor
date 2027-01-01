@@ -1,5 +1,12 @@
 # VoidHonor Changelog
 
+## 0.4.3 — 2027-01-01
+
+- **Hide the Void hub button if you like:** Alt + click it. To bring it back, type `/vhub button` (on WoW Forever, `/vhub` opens the hub window, which has a Show minimap button switch at the top).
+- **Minimap button collectors** such as MinimapButtonButton now pick up the Void hub button by themselves.
+- The hub button no longer runs anything every frame; it only follows the mouse while you drag it.
+- **Void hub laid out by the six groupings:** Questing and travel, Layers and gathering, Bags gold and professions, Combat, PvP, Groups and raids. Each opens on its main addon.
+
 ## 0.4.2 — 2026-12-31
 
 - **Sharing reaches VoidHonor players now:** a sighting or a death was sent to a few random players on the shared Void channel, so tracked players and Most wanted almost never reached anyone. Now a VoidHonor player who gets one first-hand passes it on once (if they share that kind), and each report counts once.
